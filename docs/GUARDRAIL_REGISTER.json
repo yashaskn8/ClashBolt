@@ -1,0 +1,47 @@
+{
+  "schema_version": "clashbolt-guardrail-register-v1",
+  "guardrails": [
+    {
+      "id": "GRD-01",
+      "name": "Local-only model endpoint binding",
+      "control": "Hardcoded loopback endpoint (127.0.0.1:11434) with trust_env=False and follow_redirects=False",
+      "enforced_in": "backend/clashbolt/model_planner.py",
+      "failure_mode": "Falls back to DETERMINISTIC_FALLBACK with zero outbound traffic"
+    },
+    {
+      "id": "GRD-02",
+      "name": "AI kill switch (env + runtime)",
+      "control": "CLASHBOLT_AI_DISABLED=1 or operator runtime toggle blocks all model calls before HTTP dispatch",
+      "enforced_in": "backend/clashbolt/model_planner.py",
+      "failure_mode": "Returns AI_KILL_SWITCH_DISABLED deterministic fallback"
+    },
+    {
+      "id": "GRD-03",
+      "name": "Model digest pinning",
+      "control": "CLASHBOLT_LOCAL_MODEL_DIGEST (64-hex SHA-256) pinned against configured/reported model digest",
+      "enforced_in": "backend/clashbolt/model_planner.py",
+      "failure_mode": "Refuses unpinned/mismatched digest (MODEL_DIGEST_MISMATCH)"
+    },
+    {
+      "id": "GRD-04",
+      "name": "Strict instruction vs data role separation and outbound allowlist",
+      "control": "Loaded versioned template separates system prompt from allowlisted JSON data keys; strips secrets/DSNs",
+      "enforced_in": "backend/clashbolt/model_planner.py",
+      "failure_mode": "Strips unallowlisted keys and redacts secret patterns before dispatch"
+    },
+    {
+      "id": "GRD-05",
+      "name": "Context token budget & abstention",
+      "control": "Enforces MAX_CONTEXT_TOKENS=512 before dispatch and reports context_manifest",
+      "enforced_in": "backend/clashbolt/model_planner.py",
+      "failure_mode": "Abstains cleanly (CONTEXT_TRUNCATED_ABSTAIN) with deterministic fallback"
+    },
+    {
+      "id": "GRD-06",
+      "name": "Strict output schema validation & capability gating",
+      "control": "Strict Pydantic Candidate (extra='forbid') plus DB policy capability & oracle approval gates",
+      "enforced_in": "backend/clashbolt/model_planner.py, backend/clashbolt/policy.py",
+      "failure_mode": "Quarantines invalid/late outputs without granting tool or oracle authority"
+    }
+  ]
+}

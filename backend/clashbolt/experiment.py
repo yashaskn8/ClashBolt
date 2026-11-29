@@ -27,7 +27,20 @@ ORACLE_RULE = (
 ORACLE_HASH = sha256(ORACLE_RULE.encode()).hexdigest()
 FIXTURE = {"initial_stock": 1, "clients": ["a", "b"], "quantity_each": 1}
 FIXTURE_HASH = sha256(json.dumps(FIXTURE, sort_keys=True).encode()).hexdigest()
-ALLOWED_FIXTURES: dict[str, str] = {TARGET_ID: FIXTURE_HASH}
+
+COUNTER_TARGET_ID = "synthetic-counter-lost-update"
+COUNTER_TARGET_REVISION = "counter-demo-v1"
+COUNTER_ORACLE_ID = "final-value-equals-applied-deltas"
+COUNTER_ORACLE_VERSION = "1"
+COUNTER_ORACLE_RULE = "final_value == initial_value + increment_count * delta_each"
+COUNTER_ORACLE_HASH = sha256(COUNTER_ORACLE_RULE.encode()).hexdigest()
+COUNTER_FIXTURE = {"initial_value": 0, "clients": ["a", "b"], "delta_each": 1}
+COUNTER_FIXTURE_HASH = sha256(json.dumps(COUNTER_FIXTURE, sort_keys=True).encode()).hexdigest()
+
+ALLOWED_FIXTURES: dict[str, str] = {
+    TARGET_ID: FIXTURE_HASH,
+    COUNTER_TARGET_ID: COUNTER_FIXTURE_HASH,
+}
 
 SCHEDULES: dict[Schedule, tuple[str, ...]] = {
     "overlap": ("a.read", "b.read", "a.commit", "b.commit"),
@@ -88,6 +101,37 @@ class InventoryFixture:
             "accepted": accepted,
             "stock_after": self.stock,
             "confirmed_after": self.confirmed_count,
+        }
+
+
+@dataclass
+class CounterFixture:
+    """Second deterministic synthetic concurrency fixture: lost-update counter."""
+
+    value: int = 0
+    increment_count: int = 0
+
+    def final_state(self) -> dict:
+        return {
+            "initial_value": COUNTER_FIXTURE["initial_value"],
+            "delta_each": COUNTER_FIXTURE["delta_each"],
+            "final_value": self.value,
+            "increment_count": self.increment_count,
+        }
+
+    def read(self, client: str) -> dict:
+        return {"client": client, "checkpoint": "read", "observed_value": self.value}
+
+    def commit(self, client: str, observed: int, variant: Variant) -> dict:
+        base = observed if variant == "racy" else self.value
+        self.value = base + COUNTER_FIXTURE["delta_each"]
+        self.increment_count += 1
+        return {
+            "client": client,
+            "checkpoint": "commit",
+            "accepted": True,
+            "value_after": self.value,
+            "increment_count_after": self.increment_count,
         }
 
 
@@ -195,6 +239,79 @@ async def execute_postgres(variant: Variant, schedule: Schedule, dsn: str) -> di
     return await _execute(
         variant, schedule, PostgresInventoryFixture(dsn), "native-postgresql"
     )
+
+
+def check_counter_invariant(state: dict | None, *, complete: bool) -> Verdict:
+    """Fixed independent oracle for synthetic-counter-lost-update."""
+    if not complete or not state:
+        return "UNKNOWN"
+    required = ("initial_value", "delta_each", "final_value", "increment_count")
+    if not all(k in state for k in required):
+        return "UNKNOWN"
+    initial, delta, final, count = (
+        state["initial_value"],
+        state["delta_each"],
+        state["final_value"],
+        state["increment_count"],
+    )
+    if not all(type(value) is int for value in (initial, delta, final, count)):
+        return "UNKNOWN"
+    if min(initial, delta, final, count) < 0:
+        return "FAIL"
+    return "PASS" if final == initial + count * delta else "FAIL"
+
+
+async def execute_counter(variant: Variant, schedule: Schedule) -> dict:
+    """Run the second allowlisted shipped synthetic fixture family."""
+    verify_fixture_digest(
+        COUNTER_TARGET_ID, COUNTER_FIXTURE_HASH, fixture_payload=COUNTER_FIXTURE
+    )
+    if variant not in ("racy", "locked") or schedule not in SCHEDULES:
+        raise ValueError("Only shipped synthetic targets and schedules are permitted")
+    fixture = CounterFixture()
+    controller = CheckpointController(SCHEDULES[schedule])
+
+    async def client(client_id: str) -> None:
+        read = await controller.step(f"{client_id}.read", lambda: fixture.read(client_id))
+        await controller.step(
+            f"{client_id}.commit",
+            lambda: fixture.commit(client_id, read["observed_value"], variant),
+        )
+
+    complete = False
+    try:
+        async with asyncio.timeout(2.0):
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(client("a"))
+                tasks.create_task(client("b"))
+        complete = True
+    except TimeoutError:
+        pass
+
+    state = fixture.final_state()
+    verdict = check_counter_invariant(state, complete=complete)
+    evidence = {
+        "target_id": COUNTER_TARGET_ID,
+        "target_revision": COUNTER_TARGET_REVISION,
+        "variant": variant,
+        "fixture": COUNTER_FIXTURE,
+        "fixture_hash": COUNTER_FIXTURE_HASH,
+        "schedule": schedule,
+        "requested_gates": list(controller.schedule),
+        "observed_steps": controller.observed,
+        "oracle": {
+            "id": COUNTER_ORACLE_ID,
+            "version": COUNTER_ORACLE_VERSION,
+            "sha256": COUNTER_ORACLE_HASH,
+            "authority": "fixed-demo-rule",
+        },
+        "final_state": state,
+        "complete": complete,
+        "verdict": verdict,
+    }
+    encoded = json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()
+    digest = sha256(encoded).hexdigest()
+    return {**evidence, "evidence_sha256": digest, "scope": "SYNTHETIC_ONLY"}
 
 
 async def _execute(variant: Variant, schedule: Schedule, fixture, backend: str) -> dict:

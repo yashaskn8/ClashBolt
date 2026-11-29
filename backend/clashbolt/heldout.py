@@ -14,6 +14,15 @@ from clashbolt.evaluation_stats import paired_bootstrap
 
 PROTOCOL = "clashbolt-heldout-comparison-v1"
 STRATEGIES = ("semantic", "random", "coverage", "template", "hypothesis")
+FAILURE_TAXONOMY_V1 = (
+    "MODEL_UNAVAILABLE",
+    "SCHEMA_VIOLATION",
+    "DIGEST_MISMATCH",
+    "CONTEXT_TRUNCATED",
+    "INCORRECT_SCHEDULE",
+    "TIMEOUT_OR_UNKNOWN",
+    "CONTAMINATION_DETECTED",
+)
 NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{2,63}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -229,6 +238,91 @@ def _read_json(path: Path) -> dict:
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
     return data
+
+
+def cohens_kappa(rater_a: list[str], rater_b: list[str]) -> float:
+    """Compute exact Cohen's kappa inter-rater reliability across labels."""
+    if len(rater_a) != len(rater_b) or len(rater_a) < 2:
+        raise ValueError("Raters must supply equal label lists of length >= 2")
+    n = len(rater_a)
+    labels = sorted(set(rater_a) | set(rater_b))
+    p_o = sum(a == b for a, b in zip(rater_a, rater_b, strict=True)) / n
+    p_e = sum((rater_a.count(lbl) / n) * (rater_b.count(lbl) / n) for lbl in labels)
+    if abs(1.0 - p_e) < 1e-12:
+        return 1.0 if p_o == 1.0 else 0.0
+    return round((p_o - p_e) / (1.0 - p_e), 6)
+
+
+def check_contamination(
+    training_targets: list[str],
+    heldout_targets: list[str],
+    *,
+    prompt_texts: list[str] | None = None,
+    memory_entries: list[str] | None = None,
+) -> dict:
+    """Detect train/held-out overlap and prompt or memory target leakage."""
+    findings: list[str] = []
+    overlap = sorted(set(training_targets) & set(heldout_targets))
+    for item in overlap:
+        findings.append(f"SPLIT_OVERLAP:{item}")
+    for idx, text in enumerate(prompt_texts or []):
+        low = text.lower()
+        for target in heldout_targets:
+            if target.lower() in low:
+                findings.append(f"PROMPT_LEAK[{idx}]:{target}")
+    for idx, entry in enumerate(memory_entries or []):
+        low = entry.lower()
+        for target in heldout_targets:
+            if target.lower() in low:
+                findings.append(f"MEMORY_LEAK[{idx}]:{target}")
+    return {"contaminated": bool(findings), "findings": findings}
+
+
+def summarize_trials(scores: list[float]) -> dict:
+    """Summarize multi-seed variance requiring k >= 3 repeated trials."""
+    if len(scores) < 3:
+        raise ValueError("Multi-trial evaluation requires k >= 3 repeated trials")
+    k = len(scores)
+    mean = sum(scores) / k
+    variance = sum((x - mean) ** 2 for x in scores) / (k - 1)
+    return {
+        "k": k,
+        "mean": round(mean, 6),
+        "stddev": round(variance**0.5, 6),
+        "min": round(min(scores), 6),
+        "max": round(max(scores), 6),
+    }
+
+
+def can_set_ai_default(
+    *,
+    independent_reproduction: bool,
+    preregistered: bool,
+    evaluation_stale: bool,
+    paired_advantage: float,
+    baseline_kappa: float,
+    min_kappa: float = 0.70,
+    contaminated: bool = False,
+) -> dict:
+    """Non-regression gate: fail closed against promoting AI without independent evidence."""
+    reasons: list[str] = []
+    if not independent_reproduction:
+        reasons.append("INDEPENDENT_REPRODUCTION_REQUIRED")
+    if not preregistered:
+        reasons.append("PREREGISTRATION_REQUIRED")
+    if evaluation_stale:
+        reasons.append("EVALUATION_STALE_DRIFT")
+    if contaminated:
+        reasons.append("CONTAMINATION_DETECTED")
+    if baseline_kappa < min_kappa:
+        reasons.append(f"KAPPA_BELOW_FLOOR({baseline_kappa}<{min_kappa})")
+    if paired_advantage <= 0.0:
+        reasons.append("NO_POSITIVE_PAIRED_ADVANTAGE")
+    return {
+        "eligible": not reasons,
+        "reasons": reasons,
+        "min_kappa_required": min_kappa,
+    }
 
 
 def main() -> None:

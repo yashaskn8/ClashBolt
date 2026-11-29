@@ -1,0 +1,26 @@
+{
+  "evidence_class": "DEVELOPER_CONTROLLED",
+  "families": [
+    "synthetic-inventory",
+    "synthetic-counter-lost-update"
+  ],
+  "gate_budget_per_trial": 4,
+  "measured_utc": "2026-11-29T09:50:49.703034+00:00",
+  "min_cohens_kappa": 0.7,
+  "preregistration_sha256": "f03dd56d641736aabbc9ca4ab5a38522423fe5124cb56557f8021b881d7530d6",
+  "prompt_template_sha256": "59f48b1ba378811179b7ca555491cb43e155a9930eb65d5cbe1848560fe70db8",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "split_policy": "DISJOINT_SYNTHETIC_FAMILIES",
+  "strategies": [
+    "semantic",
+    "random",
+    "coverage"
+  ],
+  "suite_id": "clashbolt-dev-multi-family-v1"
+}

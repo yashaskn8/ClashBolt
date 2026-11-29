@@ -1,0 +1,24 @@
+{
+  "schema_version": "clashbolt-ai-call-sites-v1",
+  "ai_enabled_by_default": false,
+  "external_providers_permitted": false,
+  "call_sites": [
+    {
+      "call_site_id": "CB-AI-01",
+      "module": "backend/clashbolt/model_planner.py",
+      "symbol": "propose_model_plan",
+      "route": "POST /api/agent/plans/model",
+      "purpose": "Suggest one candidate synthetic schedule ('overlap' or 'serial') for the shipped fixture",
+      "model_endpoint": "http://127.0.0.1:11434/api/generate",
+      "loopback_only": true,
+      "prompt_template": "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+      "role_separation": "system instruction separated from allowlisted JSON user data",
+      "max_context_tokens": 512,
+      "max_output_tokens": 256,
+      "digest_pin_env": "CLASHBOLT_LOCAL_MODEL_DIGEST",
+      "kill_switch": ["CLASHBOLT_AI_DISABLED", "POST /api/agent/ai-kill-switch"],
+      "fallback_behavior": "Deterministic semantic baseline ('DETERMINISTIC_FALLBACK')",
+      "authority": "Advisory only; zero tool execution or oracle approval authority"
+    }
+  ]
+}

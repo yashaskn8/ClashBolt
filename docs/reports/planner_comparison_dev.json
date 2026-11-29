@@ -1,0 +1,387 @@
+{
+  "evidence_class": "DEVELOPER_CONTROLLED",
+  "failure_taxonomy_labels": [
+    "MODEL_UNAVAILABLE",
+    "SCHEMA_VIOLATION",
+    "DIGEST_MISMATCH",
+    "CONTEXT_TRUNCATED",
+    "INCORRECT_SCHEDULE",
+    "TIMEOUT_OR_UNKNOWN",
+    "CONTAMINATION_DETECTED"
+  ],
+  "failure_taxonomy_version": "clashbolt-failure-taxonomy-v1",
+  "family_results": {
+    "synthetic-counter-lost-update": {
+      "paired_vs_coverage": {
+        "bootstrap_resamples": 1000,
+        "descriptive_bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "independent_targets_proven": false,
+        "observations": 5,
+        "paired_mean_difference": 0.0,
+        "promotion_eligible": false
+      },
+      "paired_vs_random": {
+        "bootstrap_resamples": 1000,
+        "descriptive_bootstrap_95": [
+          0.0,
+          0.6
+        ],
+        "independent_targets_proven": false,
+        "observations": 5,
+        "paired_mean_difference": 0.2,
+        "promotion_eligible": false
+      },
+      "strategies": {
+        "coverage": {
+          "failures_detected": 5,
+          "gate_budget": 20,
+          "receipts": [
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 0,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 1,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 2,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 3,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 4,
+              "verdict": "FAIL"
+            }
+          ],
+          "trials": 5,
+          "variance": {
+            "k": 5,
+            "max": 1.0,
+            "mean": 1.0,
+            "min": 1.0,
+            "stddev": 0.0
+          }
+        },
+        "random": {
+          "failures_detected": 4,
+          "gate_budget": 20,
+          "receipts": [
+            {
+              "evidence_sha256": "5011f2e84fb39c332085db92ef330761aa79718367eb44a1d15aeadf1b5bdfbb",
+              "schedule": "serial",
+              "seed": 0,
+              "verdict": "PASS"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 1,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 2,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 3,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 4,
+              "verdict": "FAIL"
+            }
+          ],
+          "trials": 5,
+          "variance": {
+            "k": 5,
+            "max": 1.0,
+            "mean": 0.8,
+            "min": 0.0,
+            "stddev": 0.447214
+          }
+        },
+        "semantic": {
+          "failures_detected": 5,
+          "gate_budget": 20,
+          "receipts": [
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 0,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 1,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 2,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 3,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "d455d031f512460da9813b6968f9453cf5d7b52d5b38e926aeba98a8cc4dafcb",
+              "schedule": "overlap",
+              "seed": 4,
+              "verdict": "FAIL"
+            }
+          ],
+          "trials": 5,
+          "variance": {
+            "k": 5,
+            "max": 1.0,
+            "mean": 1.0,
+            "min": 1.0,
+            "stddev": 0.0
+          }
+        }
+      }
+    },
+    "synthetic-inventory": {
+      "paired_vs_coverage": {
+        "bootstrap_resamples": 1000,
+        "descriptive_bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "independent_targets_proven": false,
+        "observations": 5,
+        "paired_mean_difference": 0.0,
+        "promotion_eligible": false
+      },
+      "paired_vs_random": {
+        "bootstrap_resamples": 1000,
+        "descriptive_bootstrap_95": [
+          0.0,
+          0.6
+        ],
+        "independent_targets_proven": false,
+        "observations": 5,
+        "paired_mean_difference": 0.2,
+        "promotion_eligible": false
+      },
+      "strategies": {
+        "coverage": {
+          "failures_detected": 5,
+          "gate_budget": 20,
+          "receipts": [
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 0,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 1,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 2,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 3,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 4,
+              "verdict": "FAIL"
+            }
+          ],
+          "trials": 5,
+          "variance": {
+            "k": 5,
+            "max": 1.0,
+            "mean": 1.0,
+            "min": 1.0,
+            "stddev": 0.0
+          }
+        },
+        "random": {
+          "failures_detected": 4,
+          "gate_budget": 20,
+          "receipts": [
+            {
+              "evidence_sha256": "93a5668b94dbab117c361fb425b602a9b0bbe27e48ced70ba67a7f3a456da77d",
+              "schedule": "serial",
+              "seed": 0,
+              "verdict": "PASS"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 1,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 2,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 3,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 4,
+              "verdict": "FAIL"
+            }
+          ],
+          "trials": 5,
+          "variance": {
+            "k": 5,
+            "max": 1.0,
+            "mean": 0.8,
+            "min": 0.0,
+            "stddev": 0.447214
+          }
+        },
+        "semantic": {
+          "failures_detected": 5,
+          "gate_budget": 20,
+          "receipts": [
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 0,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 1,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 2,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 3,
+              "verdict": "FAIL"
+            },
+            {
+              "evidence_sha256": "533c2c93a4ca2efe931a07cfdcd9fee6f22f20bd905f9b90382a04c0e0d6379a",
+              "schedule": "overlap",
+              "seed": 4,
+              "verdict": "FAIL"
+            }
+          ],
+          "trials": 5,
+          "variance": {
+            "k": 5,
+            "max": 1.0,
+            "mean": 1.0,
+            "min": 1.0,
+            "stddev": 0.0
+          }
+        }
+      }
+    }
+  },
+  "overall_paired": {
+    "semantic_vs_coverage": {
+      "bootstrap_resamples": 1000,
+      "descriptive_bootstrap_95": [
+        0.0,
+        0.0
+      ],
+      "independent_targets_proven": false,
+      "observations": 10,
+      "paired_mean_difference": 0.0,
+      "promotion_eligible": false
+    },
+    "semantic_vs_random": {
+      "bootstrap_resamples": 1000,
+      "descriptive_bootstrap_95": [
+        0.0,
+        0.4
+      ],
+      "independent_targets_proven": false,
+      "observations": 10,
+      "paired_mean_difference": 0.2,
+      "promotion_eligible": false
+    }
+  },
+  "preregistration": {
+    "evidence_class": "DEVELOPER_CONTROLLED",
+    "families": [
+      "synthetic-inventory",
+      "synthetic-counter-lost-update"
+    ],
+    "gate_budget_per_trial": 4,
+    "prompt_template_sha256": "59f48b1ba378811179b7ca555491cb43e155a9930eb65d5cbe1848560fe70db8",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "strategies": [
+      "semantic",
+      "random",
+      "coverage"
+    ],
+    "suite_id": "clashbolt-dev-multi-family-v1"
+  },
+  "preregistration_sha256": "f03dd56d641736aabbc9ca4ab5a38522423fe5124cb56557f8021b881d7530d6",
+  "promotion_eligible": false,
+  "promotion_gate": {
+    "eligible": false,
+    "min_kappa_required": 0.7,
+    "reasons": [
+      "INDEPENDENT_REPRODUCTION_REQUIRED"
+    ]
+  },
+  "scope": "SYNTHETIC_DEV_MULTI_FAMILY_ONLY"
+}

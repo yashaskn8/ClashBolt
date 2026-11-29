@@ -1,0 +1,69 @@
+{
+  "all_passed": true,
+  "evidence_class": "DEVELOPER_CONTROLLED",
+  "measured_utc": "2026-11-29T09:50:49.703034+00:00",
+  "measurements": {
+    "AI_EVAL_reliability_and_split": {
+      "cohens_kappa": 1.0,
+      "contaminated": false,
+      "promotion_eligible": false
+    },
+    "CB-A1_A4_oracle_unknown_truth": {
+      "cases": {
+        "counter_incomplete": "UNKNOWN",
+        "counter_locked_overlap": "PASS",
+        "counter_racy_overlap": "FAIL",
+        "inventory_empty": "UNKNOWN",
+        "inventory_incomplete": "UNKNOWN"
+      },
+      "passed": true
+    },
+    "CB-A2.1_multi_family_comparison": {
+      "overall_paired": {
+        "semantic_vs_coverage": {
+          "bootstrap_resamples": 1000,
+          "descriptive_bootstrap_95": [
+            0.0,
+            0.0
+          ],
+          "independent_targets_proven": false,
+          "observations": 10,
+          "paired_mean_difference": 0.0,
+          "promotion_eligible": false
+        },
+        "semantic_vs_random": {
+          "bootstrap_resamples": 1000,
+          "descriptive_bootstrap_95": [
+            0.0,
+            0.4
+          ],
+          "independent_targets_proven": false,
+          "observations": 10,
+          "paired_mean_difference": 0.2,
+          "promotion_eligible": false
+        }
+      },
+      "passed": true,
+      "preregistration_sha256": "f03dd56d641736aabbc9ca4ab5a38522423fe5124cb56557f8021b881d7530d6"
+    },
+    "CB-A6.1_adversarial_guardrails": {
+      "injection_blocked": true,
+      "kill_switch_blocked": true,
+      "offline_replay_reproduced": true,
+      "passed": true
+    },
+    "CB-B4.1_checkpoint_gating": {
+      "families": [
+        "synthetic-inventory",
+        "synthetic-counter-lost-update"
+      ],
+      "passed": true
+    },
+    "CB-B5.1_B6_witness_determinism": {
+      "passed": true
+    },
+    "CB-P1.1_resource_accounting_honesty": {
+      "passed": true
+    }
+  }
+}

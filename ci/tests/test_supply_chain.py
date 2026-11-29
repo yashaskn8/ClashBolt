@@ -23,7 +23,7 @@ def test_license_spdx_consistency_across_repo_and_packages():
     assert (ROOT / "docs/PLATFORM_MATRIX.md").is_file()
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'license = "MIT"' in pyproject
-    assert 'requires-python = ">=3.11,<3.14"' in pyproject
+    assert 'requires-python = ">=3.11,<3.15"' in pyproject
     pkg_json = json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))
     assert pkg_json.get("license") == "MIT"
 

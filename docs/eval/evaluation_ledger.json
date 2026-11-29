@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "cohens_kappa": 1.0,
+      "comparison_report": "docs/reports/planner_comparison_dev.json",
+      "contaminated": false,
+      "entry_id": "6bc4665d9110b753",
+      "evaluation_stale": false,
+      "evidence_class": "DEVELOPER_CONTROLLED",
+      "measurement_report": "docs/reports/clashbolt_measurements.json",
+      "model_digest": null,
+      "preregistration_sha256": "f03dd56d641736aabbc9ca4ab5a38522423fe5124cb56557f8021b881d7530d6",
+      "promotion_eligible": false,
+      "prompt_template_sha256": "59f48b1ba378811179b7ca555491cb43e155a9930eb65d5cbe1848560fe70db8",
+      "recorded_utc": "2026-11-29T09:50:49.703034+00:00",
+      "suite_id": "clashbolt-dev-multi-family-v1"
+    }
+  ],
+  "retention_policy": "Immutable append-only per evaluated prompt/model digest",
+  "schema_version": "clashbolt-eval-ledger-v1"
+}

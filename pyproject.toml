@@ -9,7 +9,7 @@ description = "Local synthetic concurrency experiment lab"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.11,<3.15"
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",

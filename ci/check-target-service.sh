@@ -16,7 +16,6 @@ sudo install -d -m 755 /var/lib/clashbolt-target-root /opt/clashbolt-fixture
 sudo /usr/bin/python3 -m venv /opt/clashbolt-fixture
 # Install a wheel, so the target namespace never needs the checkout.
 python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/fixture-wheels" .
-sudo /opt/clashbolt-fixture/bin/pip install --upgrade pip
 sudo /opt/clashbolt-fixture/bin/pip install "$RUNNER_TEMP"/fixture-wheels/clashbolt-*.whl
 version=$(ls /usr/lib/postgresql | sort -V | tail -1)
 hba="/etc/postgresql/$version/clashbolt_target/pg_hba.conf"

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from clashbolt.experiment import execute
-from clashbolt.model_planner import propose_model_plan
+from clashbolt.model_planner import is_ai_disabled, propose_model_plan
 from clashbolt.oracle_workshop import RuleCandidate
 from clashbolt.planner import choose_plan, compare_strategies
 from clashbolt.policy import Policy
@@ -302,9 +302,9 @@ def policy_router(dsn: str | None) -> APIRouter:
             store.frontier(request.proposal_id, request.variant)
         except ValueError as error:
             raise HTTPException(409, str(error)) from error
-        # No model configuration means zero provider work and zero reservation.
+        # Missing model config or active kill-switch means zero provider work and reservation.
         reservation = None
-        if os.getenv("CLASHBOLT_LOCAL_MODEL"):
+        if os.getenv("CLASHBOLT_LOCAL_MODEL") and not is_ai_disabled():
             try:
                 reservation = store.reserve_model_call()
             except ValueError as error:
