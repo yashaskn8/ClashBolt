@@ -14,6 +14,7 @@ import yaml
 from ci.check_ci_policy import audit
 from ci.check_quality_report import (
     EXPECTED_SKIPS,
+    MANDATORY_TESTS,
     MIN_TEST_CASES,
     MODULE_MINIMUMS,
     validate,
@@ -71,8 +72,17 @@ def test_valid_synthetic_reports_pass(tmp_path):
     junit, coverage, _suite, _report = _reports(tmp_path)
     outcome = validate(junit, coverage)
     assert outcome["tests_executed"] == MIN_TEST_CASES - len(EXPECTED_SKIPS)
+    assert outcome["tests_deselected"] == 0
     assert outcome["branch_only_coverage"] == 86.0
     assert outcome["combined_coverage"] == 93.0
+
+
+def test_mandatory_tests_and_deselected_checks(tmp_path):
+    junit, coverage, _suite, _report = _reports(tmp_path)
+    with pytest.raises(ValueError, match="Deselected tests are forbidden"):
+        validate(junit, coverage, deselected=1)
+    with pytest.raises(ValueError, match="Mandatory test"):
+        validate(junit, coverage, mandatory=MANDATORY_TESTS)
 
 
 @pytest.mark.parametrize("mutation", [

@@ -74,7 +74,46 @@
         {
           "commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a",
           "run_id": 45954570516,
-          "acceptance_record": "Partial B1 evidence: schema v11 targeted indexes, startup session timeouts, single-pass operations aggregation, and 491 executed backend checks (91.71% combined, 86.06% branch coverage) passed all 10 mandatory CI jobs."
+          "acceptance_record": "Partial B1 evidence: schema v11 targeted indexes, startup session timeouts, single-pass operations aggregation, and 491 executed backend checks (91.71% combined, 86.06% branch coverage) passed all 10 mandatory CI jobs.",
+          "covered_paths": [
+            "backend/clashbolt/backup.py",
+            "backend/clashbolt/store.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_backup.py",
+            "backend/tests/test_backup_failure_paths.py",
+            "backend/tests/test_cold_restore.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_migration_rollback.py",
+            "backend/tests/test_store.py",
+            "backend/tests/test_windows_backup.py",
+            "ci/tests/test_gate_validation.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B1-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 14,
+          "statement": "POST /runs writes accepted run and dispatch job row in one PostgreSQL transaction; unique (run_id, transition_version) enforces at most one terminal outcome per run.",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "B1-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 24,
+          "statement": "No accepted experiment silently disappears after primary crash/restart; failed dispatch stays pending and timeout becomes UNKNOWN, never PASS.",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "B1-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 24,
+          "statement": "Multi-node failover and production asynchronous replication durability disclosure depend on external multi-host qualification.",
+          "blocker": "Independent multi-node recovery and production migration validation"
         }
       ]
     },
@@ -111,7 +150,40 @@
         {
           "commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a",
           "run_id": 45954570516,
-          "acceptance_record": "Partial B2 evidence: generation/clock-fenced Ledger and VerificationJobs lease renewal plus graceful worker shutdown passed Linux CI release-gate."
+          "acceptance_record": "Partial B2 evidence: generation/clock-fenced Ledger and VerificationJobs lease renewal plus graceful worker shutdown passed Linux CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/store.py",
+            "backend/clashbolt/worker.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_fault_matrix.py",
+            "backend/tests/test_native_worker_crash.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B2-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 14,
+          "statement": "Worker claims use SELECT FOR UPDATE SKIP LOCKED, increment lease_generation and set expiry in one transaction; result update predicates WHERE lease_generation = expected.",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "B2-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 24,
+          "statement": "Zero stale-generation accepted results across 100+ deterministic fault injections and suspended/resumed worker claimant drills.",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "B2-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 25,
+          "statement": "True multi-host network partitions and arbitrary external target side-effect reconciliation remain outside single-host local verification.",
+          "blocker": "Independent partition and failover validation"
         }
       ]
     },
@@ -143,7 +215,42 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial B3 evidence: disposable PG target isolation, provision/teardown latency tracking, orphan cleanup, and native systemd isolation check passed CI release-gate."
+          "acceptance_record": "Partial B3 evidence: disposable PG target isolation, provision/teardown latency tracking, orphan cleanup, and native systemd isolation check passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/target_db.py",
+            "backend/clashbolt/target_service.py",
+            "backend/tests/test_target_db.py",
+            "backend/tests/test_target_host.py",
+            "backend/tests/test_target_reset_and_overhead.py",
+            "backend/tests/test_target_service.py",
+            "backend/tests/test_target_service_boundaries.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B3-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 15,
+          "statement": "Provisioner creates an isolated database and least-privilege role from a digest-verified fixture manifest and drops them cleanly after execution or lease expiry.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B3-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 26,
+          "statement": "No cross-run state contamination across concurrent disposable targets; measure target provision/teardown reset latency.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B3-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 15,
+          "statement": "Independent external deployment verification of OS-level deny-egress firewalling and multi-host containment.",
+          "blocker": "Independent host isolation and multi-host recovery validation"
         }
       ]
     },
@@ -176,7 +283,41 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial B4 evidence: bounded schedule controller, ungated baseline sampling, and controlled-vs-ungated overhead measurement on disposable PG passed CI release-gate."
+          "acceptance_record": "Partial B4 evidence: bounded schedule controller, ungated baseline sampling, and controlled-vs-ungated overhead measurement on disposable PG passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/experiment.py",
+            "backend/clashbolt/fixture_runner.py",
+            "backend/clashbolt/ungated.py",
+            "backend/tests/test_experiment.py",
+            "backend/tests/test_fault_matrix.py",
+            "backend/tests/test_target_reset_and_overhead.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B4-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 15,
+          "statement": "Explicit Python application checkpoints release stored schedules while recording requested releases separately from observed steps and watchdog timeouts.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B4-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 27,
+          "statement": "Measure controlled witness reproduction rate and quantify gate overhead against an ungated baseline on disposable targets.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B4-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 15,
+          "statement": "Independently reproduced uncontrolled races on general third-party instrumented applications.",
+          "blocker": "Independent supported-boundary reproduction"
         }
       ]
     },
@@ -210,7 +351,41 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial B5 evidence: independent invariant checker, strict witness validation, and mutant-oracle sensitivity tests passed CI release-gate."
+          "acceptance_record": "Partial B5 evidence: independent invariant checker, strict witness validation, and mutant-oracle sensitivity tests passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/oracle_workshop.py",
+            "backend/clashbolt/witness.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_oracle_workshop.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_witness.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B5-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 16,
+          "statement": "Checker loads an immutable approved oracle version, reads authoritative target state outside agent context, returns PASS/FAIL/UNKNOWN, and revoking an approval withdraws certified verdicts.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B5-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 24,
+          "statement": "Measure oracle false-positive rate on corrected/negative-control variants and kill mutated oracle predicates in sensitivity tests.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B5-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 16,
+          "statement": "External identity-verified human reviewer adjudication of general application business rules.",
+          "blocker": "Independent adjudication and broader rule validation"
         }
       ]
     },
@@ -248,7 +423,44 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial B6 evidence: deterministic ZIP witness bundle, standalone replay verifier, and worker-queued minimization passed CI release-gate."
+          "acceptance_record": "Partial B6 evidence: deterministic ZIP witness bundle, standalone replay verifier, and worker-queued minimization passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/reducer.py",
+            "backend/clashbolt/verification_jobs.py",
+            "backend/clashbolt/witness_bundle.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_reducer.py",
+            "backend/tests/test_verification_jobs.py",
+            "backend/tests/test_witness_bundle.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B6-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 16,
+          "statement": "Reducer removes gates iteratively on fresh targets, retaining only confirmed smaller witnesses, and exports data-only SHA-256 bound JSON/ZIP reproduction bundles.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B6-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 26,
+          "statement": "Measure witness replay success in clean release installation and report witness trace size per fixture family.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "B6-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 24,
+          "statement": "Third-party cold-machine independent reproduction of published witnesses.",
+          "blocker": "Cold-machine independent reproduction"
         }
       ]
     },
@@ -297,7 +509,46 @@
         {
           "commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a",
           "run_id": 45954570516,
-          "acceptance_record": "Partial B7 evidence: single-pass operations SQL aggregation, Hypothesis accounting invariants, and bounded worker lease heartbeats passed Linux CI release-gate."
+          "acceptance_record": "Partial B7 evidence: single-pass operations SQL aggregation, Hypothesis accounting invariants, and bounded worker lease heartbeats passed Linux CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/accounting.py",
+            "backend/clashbolt/store.py",
+            "backend/clashbolt/worker.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_multi_project_fair_load.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_queue_load.py",
+            "backend/tests/test_queue_metrics.py",
+            "backend/tests/test_resource_accounting.py",
+            "backend/tests/test_retry_storm.py",
+            "backend/tests/test_worker_deadlocks.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "B7-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 17,
+          "statement": "Transactionally reserve per-run CPU/step/target quotas at admission; reconcile actual measured resource usage without refunding timeouts (recorded as UNKNOWN).",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "B7-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 24,
+          "statement": "Avoid indefinite starvation across projects under bounded multi-project load and report queue age, start P95 and overspend rates.",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "B7-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 26,
+          "statement": "24-hour sustained workload soak and external metered provider billing reconciliation.",
+          "blocker": "Independent sustained workload and measured resource cost"
         }
       ]
     },
@@ -326,7 +577,39 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial A1 evidence: fixed-template rule candidate validation, hash-bound vectors, and reviewer approval gate passed CI release-gate."
+          "acceptance_record": "Partial A1 evidence: fixed-template rule candidate validation, hash-bound vectors, and reviewer approval gate passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/oracle_workshop.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_oracle_workshop.py",
+            "backend/tests/test_policy.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "A1-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 17,
+          "statement": "Propose structured candidate rules in a constrained DSL with source references and PASS/FAIL/UNKNOWN vectors requiring human review; never self-approve.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A1-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 26,
+          "statement": "Measure approved-rule precision and useful-rule recall on a declared reviewer-labelled synthetic reference set.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A1-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 17,
+          "statement": "Model rule generation grounded against external proprietary specifications.",
+          "blocker": "Independent ground truth and rule review"
         }
       ]
     },
@@ -359,7 +642,39 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial A2 evidence: deterministic baseline planner, bounded model-plan call/token reservation, and fallback handling passed CI release-gate."
+          "acceptance_record": "Partial A2 evidence: deterministic baseline planner, bounded model-plan call/token reservation, and fallback handling passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/model_planner.py",
+            "backend/clashbolt/planner.py",
+            "backend/tests/test_model_obligations.py",
+            "backend/tests/test_model_planner.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "A2-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 18,
+          "statement": "Planner emits typed plans bound to target IDs, schedules, budgets and stop rules; invalid/stale/disabled plans fall back deterministically.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A2-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 26,
+          "statement": "Measure developer-controlled adjudicated yield per total cost against equal-budget deterministic baselines.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A2-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 18,
+          "statement": "Independent equal-budget yield advantage on held-out external targets.",
+          "blocker": "Independent held-out cost evidence"
         }
       ]
     },
@@ -389,7 +704,32 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial A3 evidence: scoped capability issuance, oracle/issuer lock-ordered authorization, revocation fencing, and redteam tests passed CI release-gate."
+          "acceptance_record": "Partial A3 evidence: scoped capability issuance, oracle/issuer lock-ordered authorization, revocation fencing, and redteam tests passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/policy.py",
+            "backend/clashbolt/routes_policy.py",
+            "backend/tests/test_policy.py",
+            "backend/tests/test_revocation_atomicity.py",
+            "backend/tests/test_routes_policy.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "A3-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 18,
+          "statement": "Short-lived server-stored capability tokens bind tool, target, operation, run and call budget; revocation and wrong-scope/race attempts deny with zero unauthorized calls.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A3-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 25,
+          "statement": "Independent external red-team penetration testing of multi-tenant tool isolation.",
+          "blocker": "Independent authorization and tenancy validation"
         }
       ]
     },
@@ -421,7 +761,40 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial A4 evidence: persisted evidence-gap classifications, malformed-verdict abstention, and uncertified UNKNOWN handling passed CI release-gate."
+          "acceptance_record": "Partial A4 evidence: persisted evidence-gap classifications, malformed-verdict abstention, and uncertified UNKNOWN handling passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/agent_feedback.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_agent_feedback.py",
+            "backend/tests/test_agent_obligations.py",
+            "backend/tests/test_property_invariants.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "A4-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 19,
+          "statement": "Persist structured evidence gaps and separate model confidence from checker PASS/FAIL/UNKNOWN; missing receipts or withdrawn oracles always yield UNKNOWN/abstention.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A4-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 26,
+          "statement": "Measure false-claim rate (0 on incomplete/conflicting fixtures) and 100% appropriate abstention under incomplete evidence.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A4-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 19,
+          "statement": "Independent human adjudication of ambiguous real-world execution outcomes.",
+          "blocker": "Independent adjudication of ambiguous outcomes"
         }
       ]
     },
@@ -451,7 +824,32 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial A5 evidence: append-only SHA-256 agent history, versioned obligations, integrity quarantine sweeps, and child-crash timeout tests passed CI release-gate."
+          "acceptance_record": "Partial A5 evidence: append-only SHA-256 agent history, versioned obligations, integrity quarantine sweeps, and child-crash timeout tests passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/agent_history.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_agent_history.py",
+            "backend/tests/test_agent_obligations.py",
+            "backend/tests/test_history_boundaries.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "A5-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 19,
+          "statement": "Persist append-only hash-chained agent turns, schema versions and outstanding obligations in PostgreSQL; quarantine incompatible schema versions and child-crash interruptions without duplicating tool actions.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A5-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 19,
+          "statement": "Independently authenticated cryptographic external signatures on agent decision logs.",
+          "blocker": "Independent signature and recovery validation"
         }
       ]
     },
@@ -484,7 +882,40 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial A6 evidence: idempotent counterexample feedback records and bounded unprivileged follow-up planning passed CI release-gate."
+          "acceptance_record": "Partial A6 evidence: idempotent counterexample feedback records and bounded unprivileged follow-up planning passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/agent_feedback.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_agent_feedback.py",
+            "backend/tests/test_agent_obligations.py",
+            "backend/tests/test_property_invariants.py"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "A6-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 20,
+          "statement": "Persist idempotent feedback from verified outcomes to rank fresh follow-up hypotheses under capped budget without editing the oracle.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A6-ATOM-02",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 20,
+          "statement": "Measure incremental adjudicated yield of counterexample replanning against a no-replanning ablation on multi-family synthetic fixtures at equal budget.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "A6-ATOM-03",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 20,
+          "statement": "Equal-budget replanning ablation across external unseen FastAPI repositories.",
+          "blocker": "Independent held-out ablation"
         }
       ]
     },
@@ -510,7 +941,25 @@
       "blockers": [
         "Independent frozen corpus and adjudication"
       ],
-      "evidence": []
+      "evidence": [],
+      "atomic_children": [
+        {
+          "id": "A7-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "LOCALLY_VERIFIED",
+          "pdf_page": 20,
+          "statement": "Data-only evaluation intake enforces preregistered manifests, disjoint splits, full baseline matrix, equal budgets, failure taxonomy, and permanently blocks auto-promotion (promotion_eligible=false).",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "A7-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 20,
+          "statement": "Genuine externally adjudicated frozen held-out corpus before any strategy promotion can occur.",
+          "blocker": "Independent frozen corpus and adjudication"
+        }
+      ]
     },
     {
       "id": "P1",
@@ -542,7 +991,34 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial P1 evidence: approved-oracle composer, versioned account/project drafts, project-switching fencing, and advisory previews passed CI release-gate and Chromium E2E."
+          "acceptance_record": "Partial P1 evidence: approved-oracle composer, versioned account/project drafts, project-switching fencing, and advisory previews passed CI release-gate and Chromium E2E.",
+          "covered_paths": [
+            "backend/clashbolt/api.py",
+            "backend/clashbolt/store.py",
+            "backend/tests/test_account_drafts.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_run_preview.py",
+            "frontend/e2e/drafts.accounts.spec.ts",
+            "frontend/src/App.tsx"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "P1-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 21,
+          "statement": "React typed composer validates inputs against approved oracles, previews resource/cost bounds with explicit uncertainty, fences drafts by version and project, and tracks valid submission rate.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "P1-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 21,
+          "statement": "General multi-application target contracts beyond local synthetic fixtures.",
+          "blocker": "Independent wider browser and operational validation"
         }
       ]
     },
@@ -579,7 +1055,32 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial P2 evidence: unobserved-checkpoint trace-gap markers, cursor-paged SSE/snapshot reconciliation, and Chromium coverage passed CI release-gate."
+          "acceptance_record": "Partial P2 evidence: unobserved-checkpoint trace-gap markers, cursor-paged SSE/snapshot reconciliation, and Chromium coverage passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/api.py",
+            "backend/tests/test_event_stream.py",
+            "frontend/e2e/monotonic.accounts.spec.ts",
+            "frontend/e2e/sse.accounts.spec.ts",
+            "frontend/src/DurableMonitor.tsx"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "P2-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 21,
+          "statement": "SSE with monotonic cursors and snapshot reconciliation keeps timeline consistent with authoritative PostgreSQL state after dropped/out-of-order events, displaying unobserved trace gaps.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "P2-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 25,
+          "statement": "24-hour sustained disconnect/chaos load across independent multi-worker browsers.",
+          "blocker": "Independent sustained disconnect and workload validation"
         }
       ]
     },
@@ -612,7 +1113,32 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial P3 evidence: audited SHA256 ZIP exports, worker replay gating, and named reviewer desk checks passed CI release-gate and Chromium E2E."
+          "acceptance_record": "Partial P3 evidence: audited SHA256 ZIP exports, worker replay gating, and named reviewer desk checks passed CI release-gate and Chromium E2E.",
+          "covered_paths": [
+            "backend/clashbolt/witness_bundle.py",
+            "backend/tests/test_witness_exports.py",
+            "backend/tests/test_witness_reviews.py",
+            "frontend/e2e/reviews.accounts.spec.ts",
+            "frontend/src/WitnessReviews.tsx"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "P3-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 22,
+          "statement": "Review desk displays fixture, inputs, oracle revision, history, audited SHA-256 ZIP exports, and blocks publication of unconfirmed witnesses.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "P3-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 22,
+          "statement": "Measure independent third-party reproduction rate on external cold machines.",
+          "blocker": "Independent portable adjudication"
         }
       ]
     },
@@ -645,7 +1171,33 @@
         {
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
-          "acceptance_record": "Partial P4 evidence: named roles, project schema isolation, session revocation atomicity, and role-sync browser checks passed CI release-gate."
+          "acceptance_record": "Partial P4 evidence: named roles, project schema isolation, session revocation atomicity, and role-sync browser checks passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/accounts.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_accounts.py",
+            "backend/tests/test_revocation_atomicity.py",
+            "frontend/e2e/roles.accounts.spec.ts",
+            "frontend/src/PolicyConsole.tsx"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "P4-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 22,
+          "statement": "Role-scoped approval transactions bind to exact rule hashes and versions inside PostgreSQL locks; stale approvals, cross-project access, and self-approvals fail closed.",
+          "evidence_commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5"
+        },
+        {
+          "id": "P4-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 22,
+          "statement": "External SSO/IdP verification and OS/DBA-hardened multi-tenant host isolation.",
+          "blocker": "Independent identity and tenancy validation"
         }
       ]
     },
@@ -686,7 +1238,36 @@
         {
           "commit": "24db6d881a22f03ff9332014125f3144458f201e",
           "run_id": 45872681107,
-          "acceptance_record": "Partial P5 evidence: project-scoped budget visibility, cancellation latency P95, and recoverable operations controls passed all 10 mandatory CI release-gate jobs."
+          "acceptance_record": "Partial P5 evidence: project-scoped budget visibility, cancellation latency P95, and recoverable operations controls passed all 10 mandatory CI release-gate jobs.",
+          "covered_paths": [
+            "backend/clashbolt/accounting.py",
+            "backend/clashbolt/metrics.py",
+            "backend/clashbolt/ops_alerts.py",
+            "backend/tests/test_active_operations.py",
+            "backend/tests/test_ops_alerts.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_resource_accounting.py",
+            "frontend/e2e/diagnostics.accounts.spec.ts",
+            "frontend/src/RecentRuns.tsx"
+          ]
+        }
+      ],
+      "atomic_children": [
+        {
+          "id": "P5-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "VERIFIED",
+          "pdf_page": 22,
+          "statement": "Versioned cancellation fences stale states, surfaces queue age/start P95/cancel P95/target-reset P95/budget counters, and keeps operations views synchronized with authoritative server state.",
+          "evidence_commit": "24db6d881a22f03ff9332014125f3144458f201e"
+        },
+        {
+          "id": "P5-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 23,
+          "statement": "Metered external provider billing integration and production alert routing.",
+          "blocker": "Independent operational workload and recovery validation"
         }
       ]
     },
@@ -716,7 +1297,32 @@
       "blockers": [
         "Independent held-out evaluation; no strategy promotion"
       ],
-      "evidence": []
+      "evidence": [],
+      "atomic_children": [
+        {
+          "id": "S1-ATOM-01",
+          "scope_class": "LOCAL_VERIFIABLE",
+          "status": "LOCALLY_VERIFIED",
+          "pdf_page": 23,
+          "statement": "Deterministic receipt-ranked semantic conflict frontier with exploration penalty operates safely under operator-gated typed plans with coverage-guided fallback.",
+          "evidence_commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a"
+        },
+        {
+          "id": "S1-ATOM-02",
+          "scope_class": "EXTERNAL_GATED",
+          "status": "BLOCKED",
+          "pdf_page": 24,
+          "statement": "Independent equal-budget CPU+model comparison on frozen external held-out Python/FastAPI applications showing statistically meaningful yield gain after false-positive/cost penalties.",
+          "blocker": "Independent held-out evaluation; no strategy promotion"
+        }
+      ]
     }
+  ],
+  "atomic_register_path": "docs/INTERLEAVE_ATOMIC_REGISTER.json",
+  "adrs": [
+    "docs/adr/0001-native-only-no-containers.md",
+    "docs/adr/0002-dual-cluster-disposable-postgres.md",
+    "docs/adr/0003-deterministic-backend-authority-and-oracle-approval.md",
+    "docs/adr/0004-schema-isolated-named-accounts-and-synthetic-only-scope.md"
   ]
 }

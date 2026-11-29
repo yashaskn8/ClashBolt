@@ -5,6 +5,7 @@ The actual wheel and sdist are also installed in fresh virtual environments
 by the mandatory packaging CI job.
 """
 
+import argparse
 import hashlib
 import json
 import sys
@@ -16,6 +17,7 @@ from pathlib import Path, PurePosixPath
 MODULES = ("api.py", "worker.py", "target_service.py", "witness.py")
 BLOCKED_SUFFIXES = (".env", ".pem", ".key", ".p12", ".pfx", ".map")
 MAX_FILE_BYTES = 20_000_000
+EXPECTED_SPDX_LICENSE = "MIT"
 
 
 def _safe_names(names: list[str]) -> None:
@@ -31,7 +33,14 @@ def _safe_names(names: list[str]) -> None:
             raise ValueError("Sensitive or source-map file included in release")
 
 
-def validate(wheel: Path, source: Path, frontend: Path) -> dict:
+def validate(
+    wheel: Path,
+    source: Path,
+    frontend: Path,
+    *,
+    expected_license: str = EXPECTED_SPDX_LICENSE,
+    sbom_path: Path | None = None,
+) -> dict:
     if not wheel.is_file() or wheel.suffix != ".whl":
         raise ValueError("A built Python wheel is required")
     if not source.is_file() or not source.name.endswith(".tar.gz"):
@@ -48,6 +57,19 @@ def validate(wheel: Path, source: Path, frontend: Path) -> dict:
         meta = Parser().parsestr(archive.read(metadata[0]).decode("utf-8"))
         if meta.get("Name", "").lower() != "clashbolt" or not meta.get("Version"):
             raise ValueError("Unexpected built Python project metadata")
+        meta_license = (
+            meta.get("License-Expression") or meta.get("License") or ""
+        ).strip()
+        if meta_license != expected_license:
+            raise ValueError(
+                f"Wheel license mismatch: expected {expected_license!r}, got {meta_license!r}"
+            )
+        wheel_licenses = [
+            n for n in members
+            if n.endswith("/LICENSE") or n.endswith(".dist-info/licenses/LICENSE")
+        ]
+        if not wheel_licenses:
+            raise ValueError("LICENSE file missing from built Python wheel")
         wheel_files = {}
         for module in MODULES:
             path = "clashbolt/" + module
@@ -63,6 +85,8 @@ def validate(wheel: Path, source: Path, frontend: Path) -> dict:
         _safe_names(names)
         if any(not item.isfile() and not item.isdir() for item in members):
             raise ValueError("Source archive contains an unsafe special entry")
+        if not any(name.endswith("/LICENSE") for name in names):
+            raise ValueError("LICENSE file missing from source archive")
         source_files = {}
         for module in MODULES:
             paths = [
@@ -102,21 +126,35 @@ def validate(wheel: Path, source: Path, frontend: Path) -> dict:
         ):
             raise ValueError("Unsafe asset included in frontend release")
 
-    return {
+    report = {
         "project_version": meta["Version"],
+        "license": meta_license,
         "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
         "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "frontend_assets": len(static_files),
         "matched_core_modules": len(MODULES),
     }
+    if sbom_path is not None:
+        if not sbom_path.is_file():
+            raise ValueError("Missing CycloneDX SBOM artifact")
+        sbom_data = json.loads(sbom_path.read_text(encoding="utf-8"))
+        if sbom_data.get("bomFormat") != "CycloneDX":
+            raise ValueError("Invalid SBOM format")
+        report["sbom_sha256"] = hashlib.sha256(sbom_path.read_bytes()).hexdigest()
+    return report
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
-        raise SystemExit(
-            "Usage: python ci/check_release_artifacts.py wheel.whl source.tar.gz frontend/dist"
-        )
-    print(json.dumps(validate(*(Path(arg) for arg in sys.argv[1:])), sort_keys=True))
+    parser = argparse.ArgumentParser(description="Validate ClashBolt release artifacts")
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("frontend", type=Path)
+    parser.add_argument("--sbom", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(
+        validate(args.wheel, args.source, args.frontend, sbom_path=args.sbom),
+        sort_keys=True,
+    ))
     return 0
 
 

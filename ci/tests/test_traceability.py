@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from ci.check_traceability import TRACKS, validate
+from ci.check_traceability import (
+    TRACKS,
+    check_staleness,
+    validate,
+    validate_atomic_register,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -199,3 +204,45 @@ def test_cli_reads_tracked_inventory(inputs, monkeypatch, capsys):
     output = json.loads(capsys.readouterr().out)
     assert output["tracks"] == 20
     assert set(output["reverse_index"]) == tracked
+
+
+def test_ledger_passes_json_schema_and_atomic_register():
+    ledger = json.loads((ROOT / "docs/TITAN20_TRACEABILITY.json").read_text(encoding="utf-8"))
+    schema = json.loads((ROOT / "docs/schemas/traceability.schema.json").read_text(encoding="utf-8"))
+    register = json.loads((ROOT / "docs/INTERLEAVE_ATOMIC_REGISTER.json").read_text(encoding="utf-8"))
+    tracked = {path for row in ledger["requirements"] for key in ("code", "tests") for path in row[key]}
+    validate(ledger, tracked, schema=schema)
+    reg_summary = validate_atomic_register(register)
+    assert reg_summary["atom_count"] >= 40
+
+
+def test_hand_edited_status_and_mixed_scope_children_are_rejected(inputs):
+    ledger, tracked = inputs
+    bad_status = json.loads(json.dumps(ledger))
+    bad_status["requirements"][0]["blockers"] = []
+    bad_status["requirements"][0]["status"] = "LOCALLY_VERIFIED"
+    with pytest.raises(ValueError, match="Hand-edited status disagrees"):
+        validate(bad_status, tracked)
+
+    mixed = json.loads(json.dumps(ledger))
+    mixed["requirements"][0]["atomic_children"][0]["status"] = "BLOCKED"
+    with pytest.raises(ValueError, match="Mixed-scope violation"):
+        validate(mixed, tracked)
+
+    reg = json.loads((ROOT / "docs/INTERLEAVE_ATOMIC_REGISTER.json").read_text(encoding="utf-8"))
+    reg["atoms"] = [a for a in reg["atoms"] if a["parent_id"] != "S1"]
+    with pytest.raises(ValueError, match="missing page-cited atoms"):
+        validate_atomic_register(reg)
+
+
+def test_staleness_invalidation_marks_modified_covered_paths_stale(inputs):
+    ledger, tracked = inputs
+    stale = check_staleness(
+        ledger,
+        path_last_commit=lambda p: "f" * 40 if p == "backend/clashbolt/store.py" else None,
+        is_ancestor=lambda old, new: new == "f" * 40 and old != new,
+    )
+    stale_tracks = {item["track"] for item in stale}
+    assert "B1" in stale_tracks
+    with pytest.raises(ValueError, match="Hand-edited status disagrees"):
+        validate(ledger, tracked, stale_tracks=stale_tracks)

@@ -121,6 +121,7 @@ def test_expired_generation_is_fenced(ledger):
     assert second["run_id"] == first["run_id"]
     witness = asyncio.run(execute("locked", "serial"))
     assert not ledger.finish(UUID(run["run_id"]), "worker-one", first["lease_generation"], witness)
+    assert not ledger.finish(UUID(run["run_id"]), "worker-two", first["lease_generation"], witness)
     assert ledger.finish(UUID(run["run_id"]), "worker-two", second["lease_generation"], witness)
     assert ledger.get(UUID(run["run_id"]))["verdict"] == "PASS"
 

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clashbolt.local/schemas/traceability.schema.json",
+  "title": "ClashBolt TITAN-20 Requirement Traceability Ledger",
+  "type": "object",
+  "required": [
+    "specification",
+    "revision",
+    "reviewed_head",
+    "last_successful_ci",
+    "atomic_register_path",
+    "adrs",
+    "requirements"
+  ],
+  "properties": {
+    "specification": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "const": "2026-11-03" },
+    "reviewed_head": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+    "last_successful_ci": {
+      "type": "object",
+      "required": ["commit", "run_id"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "run_id": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "atomic_register_path": { "type": "string", "minLength": 1 },
+    "adrs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^docs/adr/.+\\.md$" }
+    },
+    "scope": { "type": "string" },
+    "requirements": {
+      "type": "array",
+      "minItems": 20,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "pdf_pages",
+          "status",
+          "dependencies",
+          "code",
+          "tests",
+          "acceptance",
+          "blockers",
+          "evidence",
+          "atomic_children"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?:B[1-7]|A[1-7]|P[1-5]|S1)$"
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "pdf_pages": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "integer", "minimum": 1, "maximum": 28 }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "IN_PROGRESS",
+              "LOCALLY_VERIFIED",
+              "CI_PENDING",
+              "CI_FAILED",
+              "VERIFIED",
+              "PRODUCTION_READY",
+              "BLOCKED",
+              "STALE"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:B[1-7]|A[1-7]|P[1-5]|S1)$"
+            }
+          },
+          "code": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "acceptance": { "type": "string", "minLength": 1 },
+          "blockers": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["commit", "acceptance_record"],
+              "properties": {
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "LOCALLY_VERIFIED",
+                    "CI_PENDING",
+                    "CI_FAILED",
+                    "VERIFIED",
+                    "PRODUCTION_READY",
+                    "STALE"
+                  ]
+                },
+                "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+                "run_id": { "type": "integer", "minimum": 1 },
+                "acceptance_record": { "type": "string", "minLength": 1 },
+                "covered_paths": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "production_acceptance_record": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "atomic_children": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "scope_class", "status", "pdf_page", "statement"],
+              "properties": {
+                "id": { "type": "string", "minLength": 4 },
+                "scope_class": {
+                  "type": "string",
+                  "enum": ["LOCAL_VERIFIABLE", "EXTERNAL_GATED"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "LOCALLY_VERIFIED",
+                    "VERIFIED",
+                    "BLOCKED",
+                    "PENDING",
+                    "STALE"
+                  ]
+                },
+                "pdf_page": { "type": "integer", "minimum": 1, "maximum": 28 },
+                "statement": { "type": "string", "minLength": 1 },
+                "evidence_commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+                "blocker": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

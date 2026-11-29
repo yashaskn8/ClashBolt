@@ -1,0 +1,57 @@
+{
+  "killed": 8,
+  "mutation_score_pct": 100.0,
+  "results": [
+    {
+      "category": "authorization",
+      "id": "MUT-AUTH-OPERATOR-DIGEST",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "authorization",
+      "id": "MUT-AUTH-REVIEWER-SAME-SECRET",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "oracle",
+      "id": "MUT-ORACLE-UPPER-BOUND",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "oracle",
+      "id": "MUT-ORACLE-NEGATIVE-GUARD",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "oracle",
+      "id": "MUT-WITNESS-COMPLETE-CHECK",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "approval",
+      "id": "MUT-ORACLE-APPROVAL-HASH-BIND",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "fencing",
+      "id": "MUT-FENCING-RENEW-PREDICATE",
+      "returncode": 1,
+      "status": "KILLED"
+    },
+    {
+      "category": "fencing",
+      "id": "MUT-FENCING-FINISH-GENERATION",
+      "returncode": 1,
+      "status": "KILLED"
+    }
+  ],
+  "schema": "clashbolt-mutation-report-v1",
+  "survived": [],
+  "total_mutants": 8
+}

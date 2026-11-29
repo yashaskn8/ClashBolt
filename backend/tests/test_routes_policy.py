@@ -17,7 +17,8 @@ def policy_client(monkeypatch):
     policy.migrate()
     with policy.connect() as conn:
         conn.execute(
-            "TRUNCATE tool_audit, agent_plan, tool_capability, oracle_proposal CASCADE"
+            "TRUNCATE tool_audit, agent_plan, tool_capability, "
+            "oracle_proposal, model_reservation, model_budget CASCADE"
         )
     monkeypatch.setenv("CLASHBOLT_DATABASE_URL", dsn)
     monkeypatch.setenv("CLASHBOLT_OPERATOR_TOKEN", "ci-local-only-secret")
@@ -139,6 +140,11 @@ def test_separate_reviewer_credential_is_required(monkeypatch, policy_client):
     assert policy_client.post(
         url, json=request, headers={"X-Reviewer-Token": "ci-local-only-secret"}
     ).status_code == 403
+    monkeypatch.setenv("CLASHBOLT_REVIEWER_TOKEN", "ci-local-only-secret")
+    assert policy_client.post(
+        url, json=request, headers={"X-Reviewer-Token": "ci-local-only-secret"}
+    ).status_code == 403
+    monkeypatch.setenv("CLASHBOLT_REVIEWER_TOKEN", "separate-reviewer-secret")
     assert policy_client.post(
         url, json=request, headers={"X-Reviewer-Token": "separate-reviewer-secret"}
     ).status_code == 200

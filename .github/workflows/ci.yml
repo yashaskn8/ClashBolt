@@ -36,7 +36,9 @@ jobs:
           sudo pg_createcluster "$VERSION" clashbolt_target -p 5433 --start
           sudo -u postgres psql -p 5433 -c "ALTER USER postgres PASSWORD 'ci-target-only'"
           echo 'CLASHBOLT_TEST_TARGET_ADMIN_URL=postgresql://postgres:ci-target-only@127.0.0.1:5433/postgres' >> "$GITHUB_ENV"
-      - run: python -m pip install -e '.[dev]'
+      - run: |
+          python -m pip install --require-hashes --no-deps -r requirements-dev.lock
+          python -m pip install --no-deps -e .
       - name: Verify installed Python dependencies
         run: python -m pip check
       - name: Check Python syntax and imports
@@ -54,7 +56,9 @@ jobs:
             --cov=clashbolt --cov-branch --cov-report=term-missing \
             --cov-report=json:/tmp/clashbolt-coverage.json --cov-fail-under=82
       - name: Reject unapproved skips and source or decision-branch coverage regressions
-        run: python ci/check_quality_report.py /tmp/clashbolt-junit.xml /tmp/clashbolt-coverage.json
+        run: python ci/check_quality_report.py /tmp/clashbolt-junit.xml /tmp/clashbolt-coverage.json --require-mandatory
+      - name: Verify targeted mutation suite kills security and oracle mutants
+        run: python ci/check_mutations.py --output /tmp/clashbolt-mutation-report.json
       - name: Force crash/restart of disposable control PostgreSQL and verify recovery
         run: |
           set -euo pipefail
@@ -229,17 +233,22 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install deterministic adversarial fixture test dependencies
-        run: python -m pip install -e '.[dev]' 'PyYAML>=6.0.2,<7'
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements-dev.lock
+          python -m pip install --no-deps -e .
       - name: Assert release and browser security policy cannot be bypassed
         run: python ci/check_ci_policy.py
       - name: Adversarial CI-gate mutation and synthetic target abuse regressions
         run: |
           python ci/check_traceability.py
+          python ci/check_mutations.py --prepare-only
           python -m pytest -q --timeout=30 \
             ci/tests/test_gate_validation.py \
             ci/tests/test_traceability.py \
             ci/tests/test_deployment_security.py \
             ci/tests/test_release_artifacts.py \
+            ci/tests/test_supply_chain.py \
+            ci/tests/test_mutation_gates.py \
             backend/tests/test_adversarial_fixture.py \
             backend/tests/test_target_service_boundaries.py \
             backend/tests/test_fixture_runner_entrypoint.py \
@@ -274,6 +283,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
           npm audit --audit-level=high
 
   compatibility:
@@ -334,9 +344,37 @@ jobs:
           mkdir -p release/dist
           python -m build --sdist --wheel --outdir release/dist
           python -m twine check --strict release/dist/*
+          python ci/generate_sbom.py \
+            --requirements-lock requirements.lock \
+            --package-lock frontend/package-lock.json \
+            --output release/sbom.cdx.json
           python ci/check_release_artifacts.py \
-            release/dist/*.whl release/dist/*.tar.gz frontend/dist
-          sha256sum release/dist/* > release/SHA256SUMS
+            release/dist/*.whl release/dist/*.tar.gz frontend/dist \
+            --sbom release/sbom.cdx.json
+          python ci/provenance.py generate \
+            --repository "${{ github.server_url }}/${{ github.repository }}" \
+            --commit "${{ github.sha }}" \
+            --workflow "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --output release/provenance.intoto.json \
+            release/dist/*.whl release/dist/*.tar.gz release/sbom.cdx.json
+          python ci/provenance.py verify \
+            --provenance release/provenance.intoto.json \
+            --commit "${{ github.sha }}" \
+            release/dist/*.whl release/dist/*.tar.gz release/sbom.cdx.json
+          WHEEL_SHA="$(sha256sum release/dist/*.whl | awk '{print $1}')"
+          SDIST_SHA="$(sha256sum release/dist/*.tar.gz | awk '{print $1}')"
+          SBOM_SHA="$(sha256sum release/sbom.cdx.json | awk '{print $1}')"
+          PROV_SHA="$(sha256sum release/provenance.intoto.json | awk '{print $1}')"
+          python ci/release_decision.py \
+            --commit "${{ github.sha }}" \
+            --wheel-sha256 "$WHEEL_SHA" \
+            --sdist-sha256 "$SDIST_SHA" \
+            --sbom-sha256 "$SBOM_SHA" \
+            --provenance-sha256 "$PROV_SHA" \
+            --output release/release-decision.json
+          sha256sum release/dist/* release/sbom.cdx.json release/provenance.intoto.json release/release-decision.json > release/SHA256SUMS
+      - name: Clean-venv wheel install and live HTTP verification
+        run: python ci/check_clean_install.py release/dist/*.whl frontend/dist
       - name: Install wheel and source package from clean virtual environments
         run: |
           set -euo pipefail
@@ -358,6 +396,9 @@ jobs:
           name: clashbolt-candidate-${{ github.sha }}
           path: |
             release/dist/*
+            release/sbom.cdx.json
+            release/provenance.intoto.json
+            release/release-decision.json
             release/SHA256SUMS
             frontend/dist/**
           if-no-files-found: error

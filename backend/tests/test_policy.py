@@ -26,10 +26,10 @@ def test_exact_version_review_and_self_approval_denied(policy):
     proposed = policy.propose("planner")
     with pytest.raises(ValueError, match="Stale"):
         policy.approve(uuid4(), ORACLE_HASH, "reviewer")
-    with pytest.raises(ValueError, match="Stale"):
-        policy.approve(uuid4(), "bad-hash", "reviewer")
     from uuid import UUID
 
+    with pytest.raises(ValueError, match="Stale"):
+        policy.approve(UUID(proposed["id"]), "bad-hash", "reviewer")
     with pytest.raises(ValueError, match="proposer"):
         policy.approve(UUID(proposed["id"]), ORACLE_HASH, "planner")
     approved = policy.approve(UUID(proposed["id"]), ORACLE_HASH, "reviewer")
