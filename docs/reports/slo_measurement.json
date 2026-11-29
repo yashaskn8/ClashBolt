@@ -1,0 +1,56 @@
+{
+  "base_url": "http://127.0.0.1:51531",
+  "cancel_command": {
+    "availability_pct": 100.0,
+    "max_ms": 168.057,
+    "non_5xx": 20,
+    "p50_ms": 56.302,
+    "p95_ms": 165.286,
+    "requests": 20
+  },
+  "measured_utc": "2026-11-29T09:27:44.590813+00:00",
+  "read_endpoints": {
+    "/api/catalog": {
+      "availability_pct": 100.0,
+      "max_ms": 3.65,
+      "non_5xx": 120,
+      "p50_ms": 2.02,
+      "p95_ms": 2.553,
+      "requests": 120
+    },
+    "/api/health": {
+      "availability_pct": 100.0,
+      "max_ms": 17.834,
+      "non_5xx": 120,
+      "p50_ms": 2.008,
+      "p95_ms": 2.834,
+      "requests": 120
+    },
+    "/api/operations": {
+      "availability_pct": 100.0,
+      "max_ms": 191.801,
+      "non_5xx": 120,
+      "p50_ms": 70.309,
+      "p95_ms": 179.649,
+      "requests": 120
+    },
+    "/api/ready": {
+      "availability_pct": 100.0,
+      "max_ms": 165.694,
+      "non_5xx": 120,
+      "p50_ms": 48.498,
+      "p95_ms": 157.613,
+      "requests": 120
+    },
+    "/api/runs": {
+      "availability_pct": 100.0,
+      "max_ms": 175.116,
+      "non_5xx": 120,
+      "p50_ms": 53.873,
+      "p95_ms": 162.371,
+      "requests": 120
+    }
+  },
+  "scope": "SINGLE_HOST_LOOPBACK_ONLY",
+  "slo_targets_met": true
+}

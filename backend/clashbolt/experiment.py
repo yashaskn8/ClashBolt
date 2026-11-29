@@ -27,11 +27,34 @@ ORACLE_RULE = (
 ORACLE_HASH = sha256(ORACLE_RULE.encode()).hexdigest()
 FIXTURE = {"initial_stock": 1, "clients": ["a", "b"], "quantity_each": 1}
 FIXTURE_HASH = sha256(json.dumps(FIXTURE, sort_keys=True).encode()).hexdigest()
+ALLOWED_FIXTURES: dict[str, str] = {TARGET_ID: FIXTURE_HASH}
 
 SCHEDULES: dict[Schedule, tuple[str, ...]] = {
     "overlap": ("a.read", "b.read", "a.commit", "b.commit"),
     "serial": ("a.read", "a.commit", "b.read", "b.commit"),
 }
+
+
+def verify_fixture_digest(
+    target_id: str,
+    fixture_hash: str | None = None,
+    *,
+    fixture_payload: dict | None = None,
+) -> str:
+    """Allowlist check: refuse any unregistered target or altered fixture digest."""
+    expected = ALLOWED_FIXTURES.get(target_id)
+    if expected is None:
+        raise ValueError(f"Unregistered fixture target blocked: {target_id}")
+    computed = (
+        sha256(json.dumps(fixture_payload, sort_keys=True).encode()).hexdigest()
+        if fixture_payload is not None
+        else expected
+    )
+    if computed != expected:
+        raise ValueError("Fixture payload digest mismatch; execution refused")
+    if fixture_hash is not None and fixture_hash != expected:
+        raise ValueError("Requested fixture digest mismatch; execution refused")
+    return expected
 
 
 @dataclass
@@ -175,6 +198,7 @@ async def execute_postgres(variant: Variant, schedule: Schedule, dsn: str) -> di
 
 
 async def _execute(variant: Variant, schedule: Schedule, fixture, backend: str) -> dict:
+    verify_fixture_digest(TARGET_ID, FIXTURE_HASH, fixture_payload=FIXTURE)
     if variant not in ("racy", "locked") or schedule not in SCHEDULES:
         raise ValueError("Only shipped synthetic targets and schedules are permitted")
     controller = CheckpointController(SCHEDULES[schedule])

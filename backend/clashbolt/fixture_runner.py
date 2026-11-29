@@ -5,7 +5,14 @@ import asyncio
 import json
 import os
 
-from clashbolt.experiment import execute, execute_postgres
+from clashbolt.experiment import (
+    FIXTURE,
+    FIXTURE_HASH,
+    TARGET_ID,
+    execute,
+    execute_postgres,
+    verify_fixture_digest,
+)
 
 
 def _apply_fixed_resource_limits() -> None:
@@ -35,6 +42,7 @@ def main() -> None:
     parser.add_argument("variant", choices=("racy", "locked"))
     parser.add_argument("schedule", choices=("overlap", "serial"))
     args = parser.parse_args()
+    verify_fixture_digest(TARGET_ID, FIXTURE_HASH, fixture_payload=FIXTURE)
     _apply_fixed_resource_limits()
     database_url = os.getenv("CLASHBOLT_TARGET_DATABASE_URL")
     if database_url:

@@ -9,11 +9,12 @@ import hashlib
 import json
 import os
 import subprocess
+from collections.abc import Callable
 from datetime import datetime, timezone
 from ipaddress import ip_address
 from pathlib import Path
 from typing import BinaryIO
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 from psycopg import sql
@@ -23,6 +24,7 @@ from clashbolt.target_db import validate_target_cluster
 
 RESTORE_ARCHIVE_LIMIT = 100_000_000
 MANIFEST_LIMIT = 16_384
+TOMBSTONE_FORMAT = "clashbolt-revocation-tombstones-v1"
 
 
 def _loopback(value: str) -> bool:
@@ -157,8 +159,159 @@ def backup_control(destination: Path, dsn: str) -> dict:
         temporary.unlink(missing_ok=True)
 
 
+def export_revocation_tombstones(dsn: str, destination: Path) -> dict:
+    """Capture disabled accounts, revoked project grants, oracles, and tokens."""
+    _database_args(dsn)
+    destination = destination.expanduser().resolve()
+    disabled_accounts: list[str] = []
+    revoked_memberships: list[dict[str, str]] = []
+    revoked_oracles: list[str] = []
+    revoked_capabilities: list[str] = []
+    with psycopg.connect(dsn, connect_timeout=5) as conn:
+        if conn.execute("SELECT to_regclass('public.local_account')").fetchone()[0]:
+            disabled_accounts = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT username FROM public.local_account"
+                    " WHERE active = FALSE ORDER BY username"
+                ).fetchall()
+            ]
+        if conn.execute("SELECT to_regclass('public.project_role_audit')").fetchone()[0]:
+            rows = conn.execute(
+                """
+                SELECT DISTINCT a.username, r.project_id
+                FROM public.project_role_audit r
+                JOIN public.local_account a ON a.id = r.account_id
+                WHERE r.action = 'REVOKED'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM public.project_membership m
+                      WHERE m.account_id = r.account_id AND m.project_id = r.project_id
+                  )
+                ORDER BY a.username, r.project_id
+                """
+            ).fetchall()
+            revoked_memberships = [{"username": r[0], "project_id": r[1]} for r in rows]
+        if conn.execute("SELECT to_regclass('public.oracle_proposal')").fetchone()[0]:
+            revoked_oracles = [
+                str(r[0])
+                for r in conn.execute(
+                    "SELECT id FROM public.oracle_proposal WHERE state = 'REVOKED' ORDER BY id"
+                ).fetchall()
+            ]
+        if conn.execute("SELECT to_regclass('public.tool_capability')").fetchone()[0]:
+            revoked_capabilities = [
+                str(r[0])
+                for r in conn.execute(
+                    "SELECT id FROM public.tool_capability WHERE revoked = TRUE ORDER BY id"
+                ).fetchall()
+            ]
+    doc = {
+        "format": TOMBSTONE_FORMAT,
+        "exported_utc": datetime.now(timezone.utc).isoformat(),
+        "disabled_accounts": disabled_accounts,
+        "revoked_memberships": revoked_memberships,
+        "revoked_oracles": revoked_oracles,
+        "revoked_capabilities": revoked_capabilities,
+    }
+    fd = _open_private_artifact(destination)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            json.dump(doc, output, sort_keys=True, indent=2)
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        raise
+    return doc
+
+
+def apply_revocation_tombstones(restored: psycopg.Connection, tombstones: dict) -> int:
+    """Re-apply post-backup deletions and revocations inside the restore transaction."""
+    if not isinstance(tombstones, dict) or tombstones.get("format") != TOMBSTONE_FORMAT:
+        raise ValueError("Invalid revocation tombstone format")
+    applied = 0
+    has_accounts = bool(
+        restored.execute("SELECT to_regclass('public.local_account')").fetchone()[0]
+    )
+    if has_accounts:
+        for username in tombstones.get("disabled_accounts", []):
+            cur = restored.execute(
+                """
+                UPDATE public.local_account
+                SET active = FALSE, session_epoch = session_epoch + 1
+                WHERE username = %s AND active = TRUE
+                RETURNING id
+                """,
+                (username,),
+            ).fetchone()
+            if cur:
+                applied += 1
+                if restored.execute("SELECT to_regclass('public.tool_capability')").fetchone()[0]:
+                    restored.execute(
+                        "UPDATE public.tool_capability SET revoked = TRUE "
+                        "WHERE issuer_account_id = %s",
+                        (cur[0],),
+                    )
+        for grant in tombstones.get("revoked_memberships", []):
+            deleted = restored.execute(
+                """
+                DELETE FROM public.project_membership m
+                USING public.local_account a
+                WHERE m.account_id = a.id
+                  AND a.username = %s AND m.project_id = %s
+                RETURNING m.account_id
+                """,
+                (grant["username"], grant["project_id"]),
+            ).fetchone()
+            if deleted:
+                applied += 1
+                if restored.execute("SELECT to_regclass('public.tool_capability')").fetchone()[0]:
+                    restored.execute(
+                        """
+                        UPDATE public.tool_capability SET revoked = TRUE
+                        WHERE issuer_account_id = %s AND issuer_project_id = %s
+                        """,
+                        (deleted[0], grant["project_id"]),
+                    )
+    if restored.execute("SELECT to_regclass('public.oracle_proposal')").fetchone()[0]:
+        for proposal_id in tombstones.get("revoked_oracles", []):
+            pid = UUID(proposal_id)
+            row = restored.execute(
+                "SELECT state FROM public.oracle_proposal WHERE id = %s FOR UPDATE",
+                (pid,),
+            ).fetchone()
+            if row and row[0] == "PROPOSED":
+                restored.execute(
+                    """
+                    UPDATE public.oracle_proposal
+                    SET state = 'APPROVED', reviewed_by = 'restore-tombstone',
+                        reviewed_at = now()
+                    WHERE id = %s
+                    """,
+                    (pid,),
+                )
+            updated = restored.execute(
+                "UPDATE public.oracle_proposal SET state = 'REVOKED' "
+                "WHERE id = %s AND state = 'APPROVED'",
+                (pid,),
+            )
+            applied += updated.rowcount
+    if restored.execute("SELECT to_regclass('public.tool_capability')").fetchone()[0]:
+        for cap_id in tombstones.get("revoked_capabilities", []):
+            updated = restored.execute(
+                "UPDATE public.tool_capability SET revoked = TRUE "
+                "WHERE id = %s AND revoked = FALSE",
+                (UUID(cap_id),),
+            )
+            applied += updated.rowcount
+    return applied
+
+
 def verify_disposable_restore(
-    archive: Path, control_dsn: str, target_admin_dsn: str
+    archive: Path,
+    control_dsn: str,
+    target_admin_dsn: str,
+    *,
+    tombstones_path: Path | None = None,
+    check_restored: Callable[[psycopg.Connection], None] | None = None,
 ) -> dict:
     """Restore only into a generated *new* local database, then force-remove it.
 
@@ -166,6 +319,14 @@ def verify_disposable_restore(
     The administrator credential remains confined to this trusted CLI/test.
     """
     validate_target_cluster(target_admin_dsn, control_dsn)
+    tombstones = None
+    if tombstones_path is not None:
+        raw_tomb = tombstones_path.expanduser().resolve().read_bytes()
+        if len(raw_tomb) > 4_000_000:
+            raise ValueError("Tombstone file exceeds size limit")
+        tombstones = json.loads(raw_tomb.decode("utf-8"))
+        if not isinstance(tombstones, dict) or tombstones.get("format") != TOMBSTONE_FORMAT:
+            raise ValueError("Invalid revocation tombstone format")
     archive = archive.expanduser().resolve()
     manifest_path = archive.with_suffix(".sha256.json")
     if not archive.is_file() or not manifest_path.is_file():
@@ -195,10 +356,21 @@ def verify_disposable_restore(
         ):
             raise ValueError("Archive does not match the expected backup manifest")
         stream.seek(0)
-        return _restore_verified_archive(stream, target_admin_dsn)
+        return _restore_verified_archive(
+            stream,
+            target_admin_dsn,
+            tombstones=tombstones,
+            check_restored=check_restored,
+        )
 
 
-def _restore_verified_archive(archive: BinaryIO, target_admin_dsn: str) -> dict:
+def _restore_verified_archive(
+    archive: BinaryIO,
+    target_admin_dsn: str,
+    *,
+    tombstones: dict | None = None,
+    check_restored: Callable[[psycopg.Connection], None] | None = None,
+) -> dict:
     config = conninfo_to_dict(target_admin_dsn)
     if not config.get("user") or not config.get("password"):
         raise ValueError("A dedicated native target administrator is required")
@@ -254,10 +426,18 @@ def _restore_verified_archive(archive: BinaryIO, target_admin_dsn: str) -> dict:
                 ).fetchone()[0]
                 if not tables_present:
                     raise ValueError("Restored run ledger tables missing")
+                tombstones_applied = (
+                    apply_revocation_tombstones(restored, tombstones)
+                    if tombstones is not None
+                    else 0
+                )
+                if check_restored is not None:
+                    check_restored(restored)
             return {
                 "status": "RESTORE_VERIFIED",
                 "restored_schema_revisions": revisions,
                 "scratch_database": scratch,
+                "tombstones_applied": tombstones_applied,
                 "scope": "DISPOSABLE_NATIVE_CLUSTER_ONLY",
             }
         finally:

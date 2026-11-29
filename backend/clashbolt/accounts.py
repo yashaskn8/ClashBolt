@@ -26,6 +26,13 @@ from clashbolt.store import _PROJECT_SCHEMA_NAME, SCHEMA_LOCK_ID, _record_schema
 ROLES = ("viewer", "operator", "reviewer")
 USERNAME = re.compile(r"[a-z][a-z0-9._-]{2,47}\Z")
 KDF_ITERATIONS = 450_000
+KDF_ALGORITHM = "scrypt"
+SCRYPT_N = 16_384
+SCRYPT_R = 8
+SCRYPT_P = 1
+SCRYPT_DKLEN = 32
+SCRYPT_MAXMEM = 32 * 1024 * 1024
+_SCRYPT_PREFIX = b"scrypt$16384$8$1$"
 ACCOUNT_SCHEMA_VERSION = 6
 LOGIN_ATTEMPTS_PER_MINUTE = 20
 
@@ -117,9 +124,28 @@ _ACCOUNT_SCHEMA = (
 
 
 def _digest(password: str, salt: bytes) -> bytes:
-    return hashlib.pbkdf2_hmac(
+    """Hash a local account password with memory-hard scrypt."""
+    derived = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=SCRYPT_N,
+        r=SCRYPT_R,
+        p=SCRYPT_P,
+        dklen=SCRYPT_DKLEN,
+        maxmem=SCRYPT_MAXMEM,
+    )
+    return _SCRYPT_PREFIX + derived
+
+
+def _verify_password_digest(password: str, salt: bytes, expected: bytes) -> tuple[bool, bool]:
+    """Verify scrypt hashes and seamlessly migrate legacy PBKDF2 hashes on login."""
+    if expected.startswith(_SCRYPT_PREFIX):
+        computed = _digest(password, salt)
+        return hmac.compare_digest(computed, expected), False
+    legacy = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt, KDF_ITERATIONS, dklen=32
     )
+    return hmac.compare_digest(legacy, expected), True
 
 
 def _valid_password(password: str) -> bool:
@@ -657,9 +683,9 @@ class AccountStore(Policy):
                 (username,),
             ).fetchone()
             # A missing username still incurs a password KDF to reduce enumeration.
-            expected = row["password_hash"] if row else bytes(32)
+            expected = row["password_hash"] if row else (_SCRYPT_PREFIX + bytes(32))
             salt = row["salt"] if row else bytes(16)
-            matches = hmac.compare_digest(_digest(password, salt), expected)
+            matches, needs_upgrade = _verify_password_digest(password, salt, expected)
             if row is None or not row["active"]:
                 return None
             now = datetime.now(timezone.utc)
@@ -679,14 +705,26 @@ class AccountStore(Policy):
                     (row["id"],),
                 )
                 return None
-            conn.execute(
-                """
-                UPDATE local_account
-                SET failed_logins = 0, locked_until = NULL, last_login_at = now()
-                WHERE id = %s
-                """,
-                (row["id"],),
-            )
+            if needs_upgrade:
+                upgraded = _digest(password, salt)
+                conn.execute(
+                    """
+                    UPDATE local_account
+                    SET password_hash = %s, failed_logins = 0,
+                        locked_until = NULL, last_login_at = now()
+                    WHERE id = %s
+                    """,
+                    (upgraded, row["id"]),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE local_account
+                    SET failed_logins = 0, locked_until = NULL, last_login_at = now()
+                    WHERE id = %s
+                    """,
+                    (row["id"],),
+                )
             return {
                 "id": str(row["id"]),
                 "username": row["username"],

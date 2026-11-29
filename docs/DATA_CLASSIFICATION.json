@@ -1,0 +1,400 @@
+{
+  "schema": "clashbolt-data-classification-v1",
+  "classes": ["personal", "credential", "evidence", "derived", "operational"],
+  "tables": {
+    "schema_revision": {
+      "retention": "lifetime_of_cluster",
+      "deletion_path": "cluster_drop_or_migration",
+      "columns": {
+        "component": "operational",
+        "version": "operational",
+        "updated_at": "operational"
+      }
+    },
+    "project_quota": {
+      "retention": "lifetime_of_project",
+      "deletion_path": "project_cleanup_or_drop_schema",
+      "columns": {
+        "project_id": "operational",
+        "max_open": "operational",
+        "max_native_active": "operational",
+        "max_reserved_cpu_ms": "operational"
+      }
+    },
+    "experiment_draft": {
+      "retention": "overwritten_on_cas_update",
+      "deletion_path": "project_cleanup",
+      "columns": {
+        "project_id": "operational",
+        "version": "operational",
+        "draft": "operational",
+        "updated_at": "operational"
+      }
+    },
+    "experiment_run": {
+      "retention": "retained_for_evidence_audit",
+      "deletion_path": "oracle_revocation_withdraws_verdict_or_disposable_db_drop",
+      "columns": {
+        "id": "operational",
+        "project_id": "operational",
+        "client_key": "operational",
+        "request_hash": "derived",
+        "variant": "evidence",
+        "schedule": "evidence",
+        "oracle_hash": "evidence",
+        "approved_oracle_id": "evidence",
+        "step_budget": "operational",
+        "status": "operational",
+        "version": "operational",
+        "lease_generation": "operational",
+        "lease_owner": "operational",
+        "lease_until": "operational",
+        "cancel_requested": "operational",
+        "witness": "evidence",
+        "verdict": "evidence",
+        "created_at": "operational",
+        "updated_at": "operational",
+        "consumed_steps": "derived",
+        "execution_backend": "operational",
+        "reserved_cpu_ms": "operational",
+        "reserved_target_dbs": "operational",
+        "accounting_state": "derived",
+        "measured_worker_cpu_ms": "derived",
+        "measured_app_wall_ms": "derived",
+        "measured_db_active_ms": "derived",
+        "resource_accounting": "derived"
+      }
+    },
+    "target_instance": {
+      "retention": "reclaimed_on_completion_or_lease_expiry",
+      "deletion_path": "disposable_target_teardown_and_row_clean",
+      "columns": {
+        "id": "operational",
+        "run_id": "operational",
+        "lease_generation": "operational",
+        "owner": "operational",
+        "status": "operational",
+        "created_at": "operational",
+        "updated_at": "operational",
+        "provision_ms": "derived",
+        "teardown_ms": "derived"
+      }
+    },
+    "run_transition": {
+      "retention": "retained_for_evidence_audit",
+      "deletion_path": "project_schema_drop",
+      "columns": {
+        "run_id": "operational",
+        "version": "operational",
+        "status": "operational",
+        "note": "operational",
+        "created_at": "operational"
+      }
+    },
+    "run_reduction": {
+      "retention": "retained_for_evidence_audit",
+      "deletion_path": "project_schema_drop",
+      "columns": {
+        "run_id": "evidence",
+        "run_version": "evidence",
+        "report": "derived",
+        "created_at": "operational"
+      }
+    },
+    "verification_job": {
+      "retention": "retained_for_verification_audit",
+      "deletion_path": "project_schema_drop",
+      "columns": {
+        "id": "operational",
+        "run_id": "operational",
+        "run_version": "operational",
+        "kind": "operational",
+        "status": "operational",
+        "lease_owner": "operational",
+        "lease_generation": "operational",
+        "lease_until": "operational",
+        "result": "evidence",
+        "created_at": "operational",
+        "updated_at": "operational"
+      }
+    },
+    "witness_review": {
+      "retention": "append_only_review_audit",
+      "deletion_path": "immutable_audit_tombstone_only",
+      "columns": {
+        "id": "operational",
+        "run_id": "evidence",
+        "run_version": "evidence",
+        "evidence_sha256": "evidence",
+        "reviewer_account_id": "personal",
+        "decision": "evidence",
+        "reason": "evidence",
+        "replay_job_id": "evidence",
+        "created_at": "operational"
+      }
+    },
+    "verification_target_instance": {
+      "retention": "reclaimed_on_completion_or_lease_expiry",
+      "deletion_path": "disposable_target_teardown_and_row_clean",
+      "columns": {
+        "id": "operational",
+        "job_id": "operational",
+        "lease_generation": "operational",
+        "status": "operational",
+        "created_at": "operational",
+        "updated_at": "operational",
+        "provision_ms": "derived",
+        "teardown_ms": "derived"
+      }
+    },
+    "witness_export": {
+      "retention": "append_only_export_journal",
+      "deletion_path": "immutable_audit_project_drop",
+      "columns": {
+        "id": "operational",
+        "run_id": "evidence",
+        "run_version": "evidence",
+        "evidence_sha256": "evidence",
+        "artifact_sha256": "derived",
+        "artifact_bytes": "derived",
+        "created_at": "operational"
+      }
+    },
+    "worker_heartbeat": {
+      "retention": "ephemeral_liveness",
+      "deletion_path": "overwritten_per_heartbeat",
+      "columns": {
+        "owner": "operational",
+        "started_at": "operational",
+        "last_seen": "operational"
+      }
+    },
+    "oracle_proposal": {
+      "retention": "immutable_when_approved_or_revoked",
+      "deletion_path": "revoke_rule_tombstone",
+      "columns": {
+        "id": "evidence",
+        "target_revision": "evidence",
+        "rule_hash": "evidence",
+        "rule_version": "evidence",
+        "description": "evidence",
+        "state": "operational",
+        "proposed_by": "personal",
+        "reviewed_by": "personal",
+        "created_at": "operational",
+        "reviewed_at": "operational",
+        "evidence": "evidence"
+      }
+    },
+    "oracle_audit": {
+      "retention": "append_only_audit",
+      "deletion_path": "immutable_audit",
+      "columns": {
+        "id": "operational",
+        "proposal_id": "evidence",
+        "action": "operational",
+        "actor": "personal",
+        "rule_hash": "evidence",
+        "created_at": "operational"
+      }
+    },
+    "tool_capability": {
+      "retention": "short_lived_expiry_plus_revocation",
+      "deletion_path": "revoke_capability_or_session_epoch_bump",
+      "columns": {
+        "id": "operational",
+        "token_hash": "credential",
+        "proposal_id": "operational",
+        "target_revision": "operational",
+        "variant": "operational",
+        "schedule": "operational",
+        "max_calls": "operational",
+        "used_calls": "operational",
+        "expires_at": "operational",
+        "revoked": "credential",
+        "created_at": "operational",
+        "issuer_account_id": "personal",
+        "issuer_project_id": "operational",
+        "plan_id": "operational"
+      }
+    },
+    "tool_audit": {
+      "retention": "append_only_audit",
+      "deletion_path": "immutable_audit",
+      "columns": {
+        "id": "operational",
+        "capability_id": "operational",
+        "variant": "operational",
+        "schedule": "operational",
+        "decision": "operational",
+        "created_at": "operational",
+        "plan_id": "operational"
+      }
+    },
+    "agent_plan": {
+      "retention": "retained_for_decision_audit",
+      "deletion_path": "quarantine_or_project_drop",
+      "columns": {
+        "id": "operational",
+        "proposal_id": "operational",
+        "plan": "derived",
+        "strategy": "operational",
+        "state": "operational",
+        "result": "evidence",
+        "created_at": "operational",
+        "integrity_checked_at": "operational",
+        "started_at": "operational",
+        "deadline_at": "operational"
+      }
+    },
+    "agent_history": {
+      "retention": "append_only_hash_chain",
+      "deletion_path": "immutable_audit_on_cascade_delete",
+      "columns": {
+        "plan_id": "operational",
+        "sequence": "operational",
+        "event": "operational",
+        "payload": "derived",
+        "previous_sha256": "derived",
+        "entry_sha256": "derived",
+        "created_at": "operational"
+      }
+    },
+    "agent_obligation": {
+      "retention": "retained_for_decision_audit",
+      "deletion_path": "quarantine_or_project_drop",
+      "columns": {
+        "plan_id": "operational",
+        "question_id": "operational",
+        "context_version": "operational",
+        "tool_schema_version": "operational",
+        "model_identifier": "operational",
+        "state": "operational",
+        "tool_request_id": "operational",
+        "receipt_id": "operational"
+      }
+    },
+    "model_budget": {
+      "retention": "rolling_daily_window",
+      "deletion_path": "project_cleanup",
+      "columns": {
+        "project_id": "operational",
+        "window_date": "operational",
+        "call_limit": "operational",
+        "token_limit": "operational",
+        "calls_reserved": "derived",
+        "tokens_reserved": "derived",
+        "tokens_observed": "derived"
+      }
+    },
+    "model_reservation": {
+      "retention": "rolling_daily_window",
+      "deletion_path": "project_cleanup",
+      "columns": {
+        "id": "operational",
+        "project_id": "operational",
+        "window_date": "operational",
+        "reserved_tokens": "operational",
+        "observed_tokens": "derived",
+        "state": "operational",
+        "created_at": "operational",
+        "deadline_at": "operational",
+        "finalized_at": "operational"
+      }
+    },
+    "agent_evidence_gap": {
+      "retention": "retained_for_abstention_audit",
+      "deletion_path": "project_cleanup",
+      "columns": {
+        "plan_id": "operational",
+        "classification": "derived",
+        "reason": "derived",
+        "created_at": "operational"
+      }
+    },
+    "search_feedback": {
+      "retention": "retained_for_ablation_audit",
+      "deletion_path": "project_cleanup",
+      "columns": {
+        "plan_id": "operational",
+        "oracle_id": "operational",
+        "evidence_sha256": "evidence",
+        "policy_version": "operational",
+        "remaining_budget": "operational",
+        "decision": "derived",
+        "next_plan_id": "operational",
+        "created_at": "operational"
+      }
+    },
+    "local_account": {
+      "retention": "active_until_disabled_or_deleted",
+      "deletion_path": "clashbolt.accounts_disable_and_tombstone",
+      "columns": {
+        "id": "personal",
+        "username": "personal",
+        "role": "personal",
+        "salt": "credential",
+        "password_hash": "credential",
+        "active": "credential",
+        "session_epoch": "credential",
+        "failed_logins": "operational",
+        "locked_until": "operational",
+        "created_at": "operational",
+        "last_login_at": "operational"
+      }
+    },
+    "project_workspace": {
+      "retention": "lifetime_of_project",
+      "deletion_path": "admin_schema_removal",
+      "columns": {
+        "project_id": "operational",
+        "schema_name": "operational",
+        "created_at": "operational"
+      }
+    },
+    "account_experiment_draft": {
+      "retention": "overwritten_on_cas_or_account_delete",
+      "deletion_path": "on_delete_cascade_local_account",
+      "columns": {
+        "project_id": "operational",
+        "account_id": "personal",
+        "version": "operational",
+        "draft": "operational",
+        "updated_at": "operational"
+      }
+    },
+    "account_login_throttle": {
+      "retention": "1_minute_rolling_window",
+      "deletion_path": "auto_reset_after_1_minute",
+      "columns": {
+        "peer": "operational",
+        "window_started": "operational",
+        "attempts": "operational"
+      }
+    },
+    "project_membership": {
+      "retention": "active_until_revoked",
+      "deletion_path": "clashbolt.accounts_revoke_project_and_tombstone",
+      "columns": {
+        "project_id": "operational",
+        "account_id": "personal",
+        "role": "personal",
+        "created_at": "operational"
+      }
+    },
+    "project_role_audit": {
+      "retention": "append_only_grant_audit",
+      "deletion_path": "immutable_audit_tombstone_only",
+      "columns": {
+        "id": "operational",
+        "project_id": "operational",
+        "account_id": "personal",
+        "action": "operational",
+        "previous_role": "personal",
+        "new_role": "personal",
+        "actor": "personal",
+        "created_at": "operational"
+      }
+    }
+  }
+}

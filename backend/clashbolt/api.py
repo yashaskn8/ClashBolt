@@ -13,13 +13,15 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from fastapi import Body, FastAPI, Header, HTTPException, Request
+from fastapi import Body, FastAPI, Header, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg import Error as DatabaseError
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from clashbolt.accounting import (
     DEFAULT_RESERVED_CPU_MS,
@@ -44,15 +46,64 @@ from clashbolt.experiment import (
     TARGET_REVISION,
     execute,
 )
+from clashbolt.logging_utils import get_logger, log_event
 from clashbolt.metrics import operational_metrics
 from clashbolt.ops_alerts import diagnose_operations
 from clashbolt.policy import POLICY_SCHEMA_VERSION
 from clashbolt.reducer import reduce_witness
 from clashbolt.routes_policy import policy_router, require_operator
+from clashbolt.server import validate_bind_config
 from clashbolt.store import BASE_SCHEMA_VERSION, MAX_EVENT_VERSION, Ledger
 from clashbolt.verification_jobs import VerificationJobs
 from clashbolt.witness import validate_contract, verify
 from clashbolt.witness_bundle import create_bundle
+
+MAX_REQUEST_BODY_BYTES = 65_536
+CSP_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
+    "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
+_API_LOGGER = get_logger("clashbolt.api")
+
+
+def _resolve_request_id(request: Request) -> str:
+    existing = getattr(request.state, "request_id", None)
+    if isinstance(existing, str) and existing:
+        return existing
+    raw = request.headers.get("X-Request-ID", "").strip()
+    if raw and len(raw) <= 64 and raw.isascii() and all(c.isalnum() or c in "-_" for c in raw):
+        return raw
+    return str(uuid4())
+
+
+def _apply_security_headers(request: Request, response: Response, req_id: str) -> None:
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = CSP_POLICY
+    response.headers["X-Request-ID"] = req_id
+    if request.url.scheme == "https" or os.getenv("CLASHBOLT_TLS_ENABLED") == "1":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    if not request.url.path.endswith("/stream") and "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
+
+
+def _error_response(
+    request: Request,
+    status_code: int,
+    code: str,
+    detail: str,
+    *,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    req_id = _resolve_request_id(request)
+    resp = JSONResponse(
+        status_code=status_code,
+        content={"code": code, "detail": detail, "request_id": req_id},
+        headers=headers,
+    )
+    _apply_security_headers(request, resp, req_id)
+    return resp
 
 
 def _signed_session(secret: str) -> str:
@@ -141,11 +192,39 @@ def create_app() -> FastAPI:
     app = FastAPI(title="ClashBolt Synthetic Lab", version="0.3.0")
 
     @app.exception_handler(PermissionError)
-    async def permission_revoked(_request: Request, _error: PermissionError):
-        return JSONResponse(
-            status_code=403,
-            content={"detail": "Project access changed before transaction"},
+    async def permission_revoked(request: Request, _error: PermissionError):
+        return _error_response(
+            request, 403, "permission_denied", "Project access changed before transaction"
         )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request: Request, exc: StarletteHTTPException):
+        return _error_response(
+            request,
+            exc.status_code,
+            f"http_{exc.status_code}",
+            str(exc.detail),
+            headers=getattr(exc, "headers", None),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError):
+        summary = "; ".join(
+            str(err.get("msg", "Validation error")) for err in exc.errors()
+        )[:240]
+        return _error_response(request, 422, "validation_error", summary or "Invalid request")
+
+    @app.exception_handler(Exception)
+    async def unhandled_error_handler(request: Request, exc: Exception):
+        log_event(
+            _API_LOGGER,
+            "unhandled_exception",
+            correlation_id=_resolve_request_id(request),
+            error_type=type(exc).__name__,
+            path=request.url.path,
+        )
+        return _error_response(request, 500, "internal_error", "Internal server error")
+
     dist_path = os.getenv("CLASHBOLT_FRONTEND_DIST")
     frontend_dir = Path(dist_path).resolve() if dist_path else None
     if frontend_dir and (
@@ -156,6 +235,13 @@ def create_app() -> FastAPI:
     access_mode = os.getenv("CLASHBOLT_ACCESS_MODE", "local")
     if access_mode not in ("local", "private", "accounts"):
         raise ValueError("Unsupported CLASHBOLT_ACCESS_MODE")
+    if bind_host := os.getenv("CLASHBOLT_BIND_HOST"):
+        validate_bind_config(
+            bind_host,
+            access_mode=access_mode,
+            tls_certfile=os.getenv("CLASHBOLT_TLS_CERTFILE"),
+            tls_keyfile=os.getenv("CLASHBOLT_TLS_KEYFILE"),
+        )
     dsn = os.getenv("CLASHBOLT_DATABASE_URL")
     account_store = AccountStore(dsn) if access_mode == "accounts" and dsn else None
     session_secret = os.getenv("CLASHBOLT_SESSION_SECRET", "")
@@ -202,9 +288,8 @@ def create_app() -> FastAPI:
             peer not in ("127.0.0.1", "::1", "testclient")
             or requested_host not in ("127.0.0.1", "::1", "localhost", "testserver")
         ):
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "ClashBolt is restricted to local connections"},
+            return _error_response(
+                request, 403, "local_only", "ClashBolt is restricted to local connections"
             )
         origin = request.headers.get("origin")
         trusted_origin = (
@@ -219,18 +304,10 @@ def create_app() -> FastAPI:
             and origin is not None
             and not trusted_origin
         ):
-            return JSONResponse(
-                status_code=403, content={"detail": "Cross-origin write was denied"},
+            return _error_response(
+                request, 403, "csrf_origin_denied", "Cross-origin write was denied"
             )
         response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        if frontend_dir:
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; script-src 'self'; style-src 'self'; "
-                "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
-                "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-            )
         if not request.url.path.endswith("/stream"):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -265,22 +342,21 @@ def create_app() -> FastAPI:
                 or not presented
                 or not hmac.compare_digest(reviewer_secret, presented)
             ):
-                return JSONResponse(
-                    status_code=403,
-                    content={"detail": "Independent reviewer credential required"},
+                return _error_response(
+                    request, 403, "reviewer_required", "Independent reviewer credential required"
                 )
             return await call_next(request)
         secret = os.getenv("CLASHBOLT_OPERATOR_TOKEN")
         if not _valid_session(request.cookies.get("clashbolt_session"), secret):
-            return JSONResponse(
-                status_code=401, content={"detail": "Private operator session required"}
+            return _error_response(
+                request, 401, "private_session_required", "Private operator session required"
             )
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             try:
                 require_operator(request.headers.get("X-Operator-Token"))
             except HTTPException:
-                return JSONResponse(
-                    status_code=403, content={"detail": "Operator token required"}
+                return _error_response(
+                    request, 403, "operator_token_required", "Operator token required"
                 )
         return await call_next(request)
 
@@ -292,7 +368,7 @@ def create_app() -> FastAPI:
         if path in ("/api/health", "/api/ready", "/api/catalog", "/api/auth/login"):
             return await call_next(request)
         if path == "/api/session":
-            return JSONResponse(status_code=404, content={"detail": "Not found"})
+            return _error_response(request, 404, "not_found", "Not found")
 
         # The HttpOnly project cookie is a *selector*, never authority.
         # All named API endpoints require a live project membership; the
@@ -301,9 +377,8 @@ def create_app() -> FastAPI:
         schema = account_store.project_schema(project_id)
         if path == "/api/agent/tools/run" and request.method == "POST":
             if schema is None:
-                return JSONResponse(
-                    status_code=403,
-                    content={"detail": "Unknown tool capability project"},
+                return _error_response(
+                    request, 403, "unknown_project", "Unknown tool capability project"
                 )
             request.state.project = {"project_id": project_id, "schema": schema}
             return await call_next(request)
@@ -312,8 +387,8 @@ def create_app() -> FastAPI:
             request.cookies.get("clashbolt_identity"), session_secret, account_store
         )
         if identity is None:
-            return JSONResponse(
-                status_code=401, content={"detail": "Named account session required"},
+            return _error_response(
+                request, 401, "account_session_required", "Named account session required"
             )
         account_id = UUID(identity["id"])
         # Project selection, listing and logout remain usable when the current
@@ -326,9 +401,8 @@ def create_app() -> FastAPI:
             if schema is not None else None
         )
         if not account_only and effective_role is None:
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "No permission for the selected project"},
+            return _error_response(
+                request, 403, "project_access_denied", "No permission for the selected project"
             )
         request.state.account = {
             **identity, "role": effective_role,
@@ -353,8 +427,8 @@ def create_app() -> FastAPI:
                 or (not reviewing and effective_role == "operator")
             )
             if not permitted:
-                return JSONResponse(
-                    status_code=403, content={"detail": "Account role is not authorized"},
+                return _error_response(
+                    request, 403, "role_forbidden", "Account role is not authorized"
                 )
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
@@ -411,12 +485,16 @@ def create_app() -> FastAPI:
         }
 
     @app.get("/api/auth/projects")
-    def account_projects(request: Request) -> dict:
+    def account_projects(
+        request: Request,
+        limit: int = Query(default=50, ge=1, le=50),
+    ) -> dict:
         if account_store is None:
             raise HTTPException(404, "Named accounts are not enabled")
         identity = request.state.account
+        projects = account_store.accessible_projects(UUID(identity["id"]))[:limit]
         return {
-            "projects": account_store.accessible_projects(UUID(identity["id"])),
+            "projects": projects,
             "selected_project_id": identity["project_id"],
         }
 
@@ -693,7 +771,9 @@ def create_app() -> FastAPI:
             raise HTTPException(409, str(error)) from error
 
     @app.get("/api/runs")
-    def list_runs(http_request: Request, limit: int = 20) -> dict:
+    def list_runs(
+        http_request: Request, limit: int = Query(default=20, ge=1, le=100)
+    ) -> dict:
         try:
             return {"runs": require_ledger(http_request).recent(limit)}
         except ValueError as error:
@@ -820,13 +900,17 @@ def create_app() -> FastAPI:
         return result
 
     @app.get("/api/runs/{run_id}/reviews")
-    def read_witness_reviews(run_id: UUID, http_request: Request) -> dict:
+    def read_witness_reviews(
+        run_id: UUID,
+        http_request: Request,
+        limit: int = Query(default=50, ge=1, le=50),
+    ) -> dict:
         if access_mode != "accounts":
             raise HTTPException(404, "Named reviewers are not enabled")
         result = require_ledger(http_request).witness_reviews(run_id)
         if result is None:
             raise HTTPException(404, "Run not found in this project")
-        return result
+        return {**result, "reviews": result["reviews"][:limit]}
 
     @app.post("/api/runs/{run_id}/reviews", status_code=201)
     def write_witness_review(
@@ -858,11 +942,15 @@ def create_app() -> FastAPI:
         return {**record, "download_path": f"/api/runs/{run_id}/bundle"}
 
     @app.get("/api/runs/{run_id}/exports")
-    def list_witness_exports(run_id: UUID, http_request: Request) -> dict:
+    def list_witness_exports(
+        run_id: UUID,
+        http_request: Request,
+        limit: int = Query(default=50, ge=1, le=50),
+    ) -> dict:
         record = require_ledger(http_request).bundle_exports(run_id)
         if record is None:
             raise HTTPException(404, "Run not found in this project")
-        return record
+        return {**record, "exports": record["exports"][:limit]}
 
     @app.get("/api/runs/{run_id}/bundle")
     def download_witness_bundle(run_id: UUID, http_request: Request):
@@ -992,6 +1080,44 @@ def create_app() -> FastAPI:
             "scope": "SYNTHETIC_ONLY",
             "adjudicated_verdict": latest["verdict"] if latest else "UNKNOWN",
         }
+
+    @app.middleware("http")
+    async def request_envelope(request: Request, call_next):
+        req_id = _resolve_request_id(request)
+        request.state.request_id = req_id
+        if request.method in ("POST", "PUT", "PATCH"):
+            raw_len = request.headers.get("content-length")
+            if raw_len is not None:
+                if not raw_len.isdigit() or int(raw_len) > MAX_REQUEST_BODY_BYTES:
+                    return _error_response(
+                        request,
+                        413,
+                        "payload_too_large",
+                        f"Request body exceeds {MAX_REQUEST_BODY_BYTES} bytes",
+                    )
+            else:
+                received = bytearray()
+                async for chunk in request.stream():
+                    received.extend(chunk)
+                    if len(received) > MAX_REQUEST_BODY_BYTES:
+                        return _error_response(
+                            request,
+                            413,
+                            "payload_too_large",
+                            f"Request body exceeds {MAX_REQUEST_BODY_BYTES} bytes",
+                        )
+                request._body = bytes(received)
+        response = await call_next(request)
+        _apply_security_headers(request, response, req_id)
+        log_event(
+            _API_LOGGER,
+            "http_request",
+            correlation_id=req_id,
+            method=request.method,
+            path=request.url.path,
+            status_code=response.status_code,
+        )
+        return response
 
     if frontend_dir:
         # API routes are registered first; only static build artifacts are served.

@@ -3,7 +3,6 @@
 import argparse
 import asyncio
 import json
-import logging
 import os
 import signal
 import sys
@@ -18,6 +17,7 @@ import psycopg
 
 from clashbolt.accounts import AccountStore
 from clashbolt.experiment import ORACLE_HASH
+from clashbolt.logging_utils import get_logger, log_event
 from clashbolt.policy import Policy
 from clashbolt.reducer import reduce_witness
 from clashbolt.store import Ledger
@@ -26,12 +26,12 @@ from clashbolt.target_service import request_fixture, service_enabled
 from clashbolt.verification_jobs import VerificationJobs
 from clashbolt.witness import validate_contract, verify
 
-logger = logging.getLogger("clashbolt.worker")
+logger = get_logger("clashbolt.worker")
 
 
 def _log_event(event: str, **fields: object) -> None:
     """Emit structured, secret-free worker lifecycle telemetry."""
-    logger.info(json.dumps({"event": event, **fields}, sort_keys=True))
+    log_event(logger, event, **fields)
 
 
 @asynccontextmanager

@@ -5,7 +5,7 @@ import os
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from clashbolt.experiment import execute
@@ -170,14 +170,19 @@ def policy_router(dsn: str | None) -> APIRouter:
 
     @router.get("/oracle/audit")
     def list_oracle_audit(
-        http_request: Request, x_operator_token: str | None = Header(default=None),
+        http_request: Request,
+        limit: int = Query(default=100, ge=1, le=100),
+        x_operator_token: str | None = Header(default=None),
     ):
         require_operator(x_operator_token, http_request)
-        return {"events": require_policy(http_request).oracle_audit()}
+        return {"events": require_policy(http_request).oracle_audit()[:limit]}
 
     @router.get("/oracle/proposals")
-    def list_rules(http_request: Request):
-        return {"proposals": require_policy(http_request).list_proposals()}
+    def list_rules(
+        http_request: Request,
+        limit: int = Query(default=100, ge=1, le=100),
+    ):
+        return {"proposals": require_policy(http_request).list_proposals()[:limit]}
 
     @router.post("/oracle/proposals/{proposal_id}/approve")
     def approve_rule(
@@ -246,10 +251,12 @@ def policy_router(dsn: str | None) -> APIRouter:
 
     @router.get("/tool-audit")
     def tool_audit(
-        http_request: Request, x_operator_token: str | None = Header(default=None),
+        http_request: Request,
+        limit: int = Query(default=100, ge=1, le=100),
+        x_operator_token: str | None = Header(default=None),
     ):
         require_operator(x_operator_token, http_request)
-        return {"events": require_policy(http_request).audit()}
+        return {"events": require_policy(http_request).audit()[:limit]}
 
     @router.post("/agent/plans", status_code=201)
     def propose_plan(request: PlanInput, http_request: Request):

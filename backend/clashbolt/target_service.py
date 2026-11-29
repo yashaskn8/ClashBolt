@@ -13,7 +13,17 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from clashbolt.experiment import SCHEDULES, Schedule, Variant, execute, execute_postgres
+from clashbolt.experiment import (
+    FIXTURE,
+    FIXTURE_HASH,
+    SCHEDULES,
+    TARGET_ID,
+    Schedule,
+    Variant,
+    execute,
+    execute_postgres,
+    verify_fixture_digest,
+)
 from clashbolt.fixture_runner import _apply_fixed_resource_limits
 from clashbolt.target_db import _local_address
 
@@ -96,6 +106,7 @@ def request_fixture(
 def run_request(raw: bytes) -> dict:
     if len(raw) > MAX_REQUEST:
         raise ValueError("Oversized fixture request")
+    verify_fixture_digest(TARGET_ID, FIXTURE_HASH, fixture_payload=FIXTURE)
     request = FixtureRequest.model_validate_json(raw)
     dsn = None
     if request.login is not None:

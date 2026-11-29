@@ -33,6 +33,7 @@ IPAddressDeny=any
 IPAddressAllow=localhost
 MemoryMax=1G
 TasksMax=128
+LimitNOFILE=1024
 
 [Install]
 WantedBy=multi-user.target
