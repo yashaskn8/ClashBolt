@@ -86,7 +86,10 @@ def test_release_audit_blocks_malformed_or_sensitive_artifacts(tmp_path, problem
                 info = tarfile.TarInfo(name)
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
-    elif problem in ("unsafe_wheel_path", "missing_metadata", "wheel_tests", "missing_license", "wrong_license"):
+    elif problem in (
+        "unsafe_wheel_path", "missing_metadata", "wheel_tests",
+        "missing_license", "wrong_license",
+    ):
         with zipfile.ZipFile(wheel, "w") as archive:
             for module in MODULES:
                 archive.writestr("clashbolt/" + module, "fixed source for " + module)
@@ -94,7 +97,10 @@ def test_release_audit_blocks_malformed_or_sensitive_artifacts(tmp_path, problem
                 lic_expr = "Apache-2.0" if problem == "wrong_license" else "MIT"
                 archive.writestr(
                     "clashbolt-0.2.0.dist-info/METADATA",
-                    f"Metadata-Version: 2.4\nName: clashbolt\nVersion: 0.2.0\nLicense-Expression: {lic_expr}\n",
+                    (
+                        "Metadata-Version: 2.4\nName: clashbolt\n"
+                        f"Version: 0.2.0\nLicense-Expression: {lic_expr}\n"
+                    ),
                 )
             if problem != "missing_license":
                 archive.writestr("clashbolt-0.2.0.dist-info/licenses/LICENSE", "MIT License")

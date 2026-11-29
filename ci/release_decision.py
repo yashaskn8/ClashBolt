@@ -23,7 +23,7 @@ def emit_release_decision(
     traceability_status: dict | None = None,
     decision: str = "CANDIDATE_QUALIFIED",
 ) -> dict:
-    """Refuse to emit a decision without full commit SHA, artifact digests, and non-stale traceability."""
+    """Refuse to emit a decision without commit, digests, and fresh traceability."""
     if not isinstance(source_commit, str) or not SHA40.fullmatch(source_commit):
         raise ValueError("Release decision requires a full 40-character source_commit")
     digests = {

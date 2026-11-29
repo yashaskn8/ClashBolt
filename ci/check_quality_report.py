@@ -7,7 +7,6 @@ This is a regression floor, not a claim of complete project coverage.
 import argparse
 import json
 import math
-import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -21,7 +20,10 @@ EXPECTED_SKIPS = {
 MANDATORY_TESTS = {
     ("test_store", "test_cancel_api_fences_stale_state_and_preserves_idempotent_retry"),
     ("test_accounts", "test_local_project_role_grants_never_elevate_global_authority"),
-    ("test_oracle_workshop", "test_mutant_oracle_suite_rejects_every_mutated_predicate_and_verdict"),
+    (
+        "test_oracle_workshop",
+        "test_mutant_oracle_suite_rejects_every_mutated_predicate_and_verdict",
+    ),
     ("test_fault_matrix", "test_120_deterministic_claim_cancel_and_duplicate_receipts"),
 }
 MODULE_MINIMUMS = {

@@ -207,10 +207,18 @@ def test_cli_reads_tracked_inventory(inputs, monkeypatch, capsys):
 
 
 def test_ledger_passes_json_schema_and_atomic_register():
-    ledger = json.loads((ROOT / "docs/TITAN20_TRACEABILITY.json").read_text(encoding="utf-8"))
-    schema = json.loads((ROOT / "docs/schemas/traceability.schema.json").read_text(encoding="utf-8"))
-    register = json.loads((ROOT / "docs/INTERLEAVE_ATOMIC_REGISTER.json").read_text(encoding="utf-8"))
-    tracked = {path for row in ledger["requirements"] for key in ("code", "tests") for path in row[key]}
+    ledger = json.loads(
+        (ROOT / "docs/TITAN20_TRACEABILITY.json").read_text(encoding="utf-8")
+    )
+    schema = json.loads(
+        (ROOT / "docs/schemas/traceability.schema.json").read_text(encoding="utf-8")
+    )
+    register = json.loads(
+        (ROOT / "docs/INTERLEAVE_ATOMIC_REGISTER.json").read_text(encoding="utf-8")
+    )
+    tracked = {
+        path for row in ledger["requirements"] for key in ("code", "tests") for path in row[key]
+    }
     validate(ledger, tracked, schema=schema)
     reg_summary = validate_atomic_register(register)
     assert reg_summary["atom_count"] >= 40
@@ -220,7 +228,7 @@ def test_hand_edited_status_and_mixed_scope_children_are_rejected(inputs):
     ledger, tracked = inputs
     bad_status = json.loads(json.dumps(ledger))
     bad_status["requirements"][0]["blockers"] = []
-    bad_status["requirements"][0]["status"] = "LOCALLY_VERIFIED"
+    bad_status["requirements"][0]["status"] = "IN_PROGRESS"
     with pytest.raises(ValueError, match="Hand-edited status disagrees"):
         validate(bad_status, tracked)
 

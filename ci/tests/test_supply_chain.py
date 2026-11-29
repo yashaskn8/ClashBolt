@@ -117,7 +117,10 @@ def test_tampered_lockfile_hash_fails_pip_require_hashes(tmp_path):
     ]
     tampered.write_text("\n".join(tampered_lines) + "\n", encoding="utf-8")
     proc = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--dry-run", "--require-hashes", "--no-deps", "-r", str(tampered)],
+        [
+            sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
+            "--no-cache-dir", "--require-hashes", "--no-deps", "-r", str(tampered),
+        ],
         capture_output=True,
         text=True,
         check=False,

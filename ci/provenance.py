@@ -142,9 +142,15 @@ def main(argv: list[str] | None = None) -> int:
                 artifacts=args.artifacts,
             )
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(json.dumps(doc, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            rendered = json.dumps(doc, sort_keys=True, indent=2) + "\n"
+            args.output.write_text(rendered, encoding="utf-8")
             sha = _file_sha256(args.output)
-            print(json.dumps({"provenance_sha256": sha, "subjects": len(doc["subject"])}, sort_keys=True))
+            print(
+                json.dumps(
+                    {"provenance_sha256": sha, "subjects": len(doc["subject"])},
+                    sort_keys=True,
+                )
+            )
             return 0
         doc = json.loads(args.provenance.read_text(encoding="utf-8"))
         summary = verify_provenance(doc, artifacts=args.artifacts, expected_commit=args.commit)

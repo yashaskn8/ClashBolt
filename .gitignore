@@ -19,3 +19,5 @@ frontend/playwright-report/
 
 .coverage
 frontend/coverage/
+build/
+release/

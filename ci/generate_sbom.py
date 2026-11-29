@@ -150,7 +150,9 @@ def validate_sbom(sbom: dict, requirements_lock: Path, package_lock: Path) -> di
     for expected in (*expected_py, *expected_npm):
         key = (expected["name"].lower(), expected["version"])
         if key not in present:
-            raise ValueError(f"SBOM missing locked component: {expected['name']}=={expected['version']}")
+            raise ValueError(
+                f"SBOM missing locked component: {expected['name']}=={expected['version']}"
+            )
     return {
         "python_components": len(expected_py),
         "npm_components": len(expected_npm),

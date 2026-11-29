@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import http.cookiejar
 import json
 import os
 import socket
@@ -10,9 +11,9 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
-
-import httpx
 
 
 def _free_port() -> int:
@@ -27,7 +28,30 @@ def _venv_python(root: Path) -> Path:
     return root / "bin" / "python"
 
 
-def run_clean_install_check(wheel: Path, frontend_dist: Path, transcript_out: Path | None = None) -> dict:
+def _http_call(
+    opener: urllib.request.OpenerDirector,
+    url: str,
+    *,
+    method: str = "GET",
+    payload: dict | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: float = 5.0,
+) -> tuple[int, dict[str, str], bytes]:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req_headers = dict(headers or {})
+    if payload is not None:
+        req_headers.setdefault("Content-Type", "application/json")
+    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
+    try:
+        with opener.open(req, timeout=timeout) as resp:  # noqa: S310
+            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read()
+
+
+def run_clean_install_check(
+    wheel: Path, frontend_dist: Path, transcript_out: Path | None = None
+) -> dict:
     """Create a fresh venv, install the built wheel, serve built UI, and run smoke checks."""
     if not wheel.is_file() or wheel.suffix != ".whl":
         raise ValueError("Built .whl artifact is required")
@@ -39,7 +63,10 @@ def run_clean_install_check(wheel: Path, frontend_dist: Path, transcript_out: Pa
         venv_dir = Path(tmp) / "venv"
         subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
         py = _venv_python(venv_dir)
-        subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--no-cache-dir", str(wheel)], check=True)
+        subprocess.run(
+            [str(py), "-m", "pip", "install", "--quiet", "--no-cache-dir", str(wheel)],
+            check=True,
+        )
         subprocess.run([str(py), "-m", "pip", "check"], check=True)
         steps.append({"step": "install_wheel_and_pip_check", "status": "ok"})
 
@@ -52,12 +79,18 @@ def run_clean_install_check(wheel: Path, frontend_dist: Path, transcript_out: Pa
         env["CLASHBOLT_REVIEWER_TOKEN"] = "clean-install-smoke-reviewer-token-000"
 
         proc = subprocess.Popen(
-            [str(py), "-m", "uvicorn", "clashbolt.api:app", "--host", "127.0.0.1", "--port", str(port)],
+            [
+                str(py), "-m", "uvicorn", "clashbolt.api:app",
+                "--host", "127.0.0.1", "--port", str(port),
+            ],
             cwd=tmp,
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+        )
+        opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
         )
         try:
             base = f"http://127.0.0.1:{port}"
@@ -65,50 +98,54 @@ def run_clean_install_check(wheel: Path, frontend_dist: Path, transcript_out: Pa
             ready_ok = False
             while time.monotonic() < deadline:
                 try:
-                    health = httpx.get(f"{base}/api/health", timeout=2.0)
-                    if health.status_code == 200:
-                        ready = httpx.get(f"{base}/api/ready", timeout=2.0)
-                        if ready.status_code == 200:
+                    h_code, _, _ = _http_call(opener, f"{base}/api/health", timeout=2.0)
+                    if h_code == 200:
+                        r_code, _, _ = _http_call(opener, f"{base}/api/ready", timeout=2.0)
+                        if r_code == 200:
                             ready_ok = True
                             break
-                except httpx.HTTPError:
+                except (urllib.error.URLError, OSError):
                     time.sleep(0.25)
             if not ready_ok:
                 stderr = proc.stderr.read() if proc.stderr else ""
                 raise RuntimeError(f"Clean-install server failed health/readiness check: {stderr}")
             steps.append({"step": "health_and_ready", "status": "ok"})
 
-            index = httpx.get(f"{base}/", timeout=5.0)
-            if index.status_code != 200 or "content-security-policy" not in {
-                k.lower() for k in index.headers
-            }:
+            idx_code, idx_headers, _ = _http_call(opener, f"{base}/")
+            if idx_code != 200 or "content-security-policy" not in idx_headers:
                 raise RuntimeError("Built UI or CSP header missing in clean-install run")
             steps.append({"step": "ui_and_csp_headers", "status": "ok"})
 
-            unauth = httpx.post(
+            unauth_code, _, _ = _http_call(
+                opener,
                 f"{base}/api/experiments",
-                json={"variant": "racy", "schedule": "overlap"},
-                timeout=5.0,
+                method="POST",
+                payload={"variant": "racy", "schedule": "overlap"},
             )
-            if unauth.status_code not in (401, 403):
-                raise RuntimeError(f"Unauthenticated private request was not refused: {unauth.status_code}")
-            steps.append({"step": "refuse_unauthenticated", "http_status": unauth.status_code})
+            if unauth_code not in (401, 403):
+                raise RuntimeError(
+                    f"Unauthenticated private request was not refused: {unauth_code}"
+                )
+            steps.append({"step": "refuse_unauthenticated", "http_status": unauth_code})
 
-            sess = httpx.post(
+            sess_code, _, _ = _http_call(
+                opener,
                 f"{base}/api/session",
+                method="POST",
                 headers={"X-Operator-Token": env["CLASHBOLT_OPERATOR_TOKEN"]},
-                timeout=5.0,
             )
-            sess.raise_for_status()
-            exp = httpx.post(
+            if sess_code != 200:
+                raise RuntimeError(f"Session unlock failed: {sess_code}")
+            exp_code, _, exp_bytes = _http_call(
+                opener,
                 f"{base}/api/experiments",
-                json={"variant": "racy", "schedule": "overlap"},
+                method="POST",
+                payload={"variant": "racy", "schedule": "overlap"},
                 headers={"X-Operator-Token": env["CLASHBOLT_OPERATOR_TOKEN"]},
-                cookies=sess.cookies,
-                timeout=5.0,
             )
-            exp.raise_for_status()
-            body = exp.json()
+            if exp_code != 201:
+                raise RuntimeError(f"Authenticated experiment failed: {exp_code}")
+            body = json.loads(exp_bytes.decode("utf-8"))
             if body["witness"]["verdict"] != "FAIL":
                 raise RuntimeError(f"Unexpected synthetic experiment verdict: {body}")
             steps.append({
@@ -143,7 +180,9 @@ def run_clean_install_check(wheel: Path, frontend_dist: Path, transcript_out: Pa
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Clean-venv wheel install and HTTP smoke verification")
+    parser = argparse.ArgumentParser(
+        description="Clean-venv wheel install and HTTP smoke verification"
+    )
     parser.add_argument("wheel", type=Path)
     parser.add_argument("frontend_dist", type=Path)
     parser.add_argument("--transcript-out", type=Path)
