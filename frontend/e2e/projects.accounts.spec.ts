@@ -20,6 +20,20 @@ test('real browser switches isolated projects without carrying stale rule or dra
 }) => {
   test.setTimeout(90_000)
   await page.goto('/')
+
+  // Clean up browser-workspace oracle state left by a prior failed attempt.
+  // On CI retries the database is shared so approved proposals may persist.
+  await signIn(page, 'reviewer')
+  await enterProject(page, 'browser-workspace')
+  const prior = await page.request.get('/api/oracle/proposals')
+  expect(prior.ok()).toBe(true)
+  const priorProposals = (await prior.json()) as { proposals: { id: string; state: string }[] }
+  for (const p of priorProposals.proposals) {
+    if (p.state === 'APPROVED') {
+      await page.request.post(`/api/oracle/proposals/${p.id}/revoke`)
+    }
+  }
+
   await signIn(page, 'operator')
   await expect(page.getByRole('status', { name: 'Run resource preview' }))
     .toContainText('active run slots')
@@ -38,11 +52,17 @@ test('real browser switches isolated projects without carrying stale rule or dra
     .toContainText('No current approved oracle for this project')
   const tenantInitial = await page.request.get('/api/oracle/proposals')
   expect(tenantInitial.ok()).toBe(true)
-  expect(((await tenantInitial.json()) as { proposals: unknown[] }).proposals).toEqual([])
+  const activeInitial = (
+    (await tenantInitial.json()) as { proposals: { state: string }[] }
+  ).proposals.filter((p) => p.state !== 'REVOKED')
+  expect(activeInitial).toEqual([])
   await page.getByRole('button', { name: /Validate candidate rule/ }).click()
   await expect(page.getByText('RULE STATUS: PROPOSED')).toBeVisible()
   const proposals = await page.request.get('/api/oracle/proposals')
-  expect(((await proposals.json()) as { proposals: unknown[] }).proposals).toHaveLength(1)
+  const activeProposals = (
+    (await proposals.json()) as { proposals: { state: string }[] }
+  ).proposals.filter((p) => p.state !== 'REVOKED')
+  expect(activeProposals).toHaveLength(1)
 
   await signIn(page, 'reviewer')
   await enterProject(page, 'browser-workspace')
@@ -107,13 +127,16 @@ test('real browser switches isolated projects without carrying stale rule or dra
   await expect.poll(() => approvedRule).not.toBe('')
   await signIn(page, 'operator')
   await enterProject(page, 'local')
+  // Register the preview listener before delivering the approval, so we
+  // catch the /api/runs/preview request regardless of whether the UI fires
+  // it in response to the approval delivery or the later selectOption.
+  const preview = page.waitForRequest((request) => request.url().endsWith('/api/runs/preview'))
   const approvalResponse = page.waitForResponse(approvalPattern)
   deliverApproval()
   expect(await (await approvalResponse).finished()).toBe(null)
   await page.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   }))
-  const preview = page.waitForRequest((request) => request.url().endsWith('/api/runs/preview'))
   await page.getByLabel('Implementation').selectOption('racy')
   const submitted = (await preview).postDataJSON() as { approved_oracle_id: string | null }
   expect(submitted.approved_oracle_id).not.toBe(approvedRule)
