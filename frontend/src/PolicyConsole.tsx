@@ -427,7 +427,11 @@ export default function PolicyConsole({
         </>}
       </div>}
       {error && <p className="error" role="alert">{error}</p>}
-      {output && <pre className="policy-output" aria-label="Last operation result">{output}</pre>}
+      {output && (
+        <pre className="policy-output" role="region" aria-label="Last operation result" tabIndex={0}>
+          {output}
+        </pre>
+      )}
     </section>
   )
 }
