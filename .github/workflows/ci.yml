@@ -173,7 +173,17 @@ jobs:
           CLASHBOLT_BROWSER_MODE=accounts npx playwright test --workers=1 \
             e2e/diagnostics.accounts.spec.ts \
             e2e/drafts.accounts.spec.ts \
-            e2e/monotonic.accounts.spec.ts \
+            e2e/monotonic.accounts.spec.ts
+          # The long project-switch scenario performs many reads and logins.
+          # Run it with a fresh local API process and a reset CI-only login budget,
+          # rather than sharing exhausted per-peer buckets with unrelated tests.
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["CLASHBOLT_DATABASE_URL"]) as conn:
+              conn.execute("TRUNCATE account_login_throttle")
+          PY
+          CLASHBOLT_BROWSER_MODE=accounts npx playwright test --workers=1 \
             e2e/projects.accounts.spec.ts
           python - <<'PY'
           import os
