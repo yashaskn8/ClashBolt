@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from clashbolt.target_db import validate_target_cluster
 RESTORE_ARCHIVE_LIMIT = 100_000_000
 MANIFEST_LIMIT = 16_384
 TOMBSTONE_FORMAT = "clashbolt-revocation-tombstones-v1"
+_WORKSPACE_SCHEMA_RE = re.compile(r"(?:public|cbp_[0-9a-f]{24})\Z")
 
 
 def _loopback(value: str) -> bool:
@@ -115,7 +117,7 @@ def backup_control(destination: Path, dsn: str) -> dict:
         try:
             subprocess.run(
                 ["pg_dump", "--format=custom", f"--file={temporary}", *args],
-                env=environment, check=True, capture_output=True, timeout=120,
+                env=environment, check=True, capture_output=True, timeout=180,
             )
             subprocess.run(
                 ["pg_restore", "--list", str(temporary)],
@@ -124,7 +126,7 @@ def backup_control(destination: Path, dsn: str) -> dict:
             # Decompress and read *all* archive contents without touching a DB.
             subprocess.run(
                 ["pg_restore", f"--file={os.devnull}", str(temporary)],
-                check=True, capture_output=True, timeout=120,
+                check=True, capture_output=True, timeout=180,
             )
         except (OSError, subprocess.SubprocessError) as error:
             raise RuntimeError("Native PostgreSQL backup or integrity check failed") from error
@@ -159,6 +161,46 @@ def backup_control(destination: Path, dsn: str) -> dict:
         temporary.unlink(missing_ok=True)
 
 
+def _schema_oracles_and_capabilities(
+    conn: psycopg.Connection, schema: str
+) -> tuple[list[str], list[str]]:
+    if not _WORKSPACE_SCHEMA_RE.fullmatch(schema):
+        raise ValueError("Invalid workspace schema name")
+    oracles: list[str] = []
+    capabilities: list[str] = []
+    has_oracle = conn.execute(
+        """
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = %s AND table_name = 'oracle_proposal'
+        """,
+        (schema,),
+    ).fetchone()
+    if has_oracle:
+        oracles = [
+            str(r[0])
+            for r in conn.execute(
+                sql.SQL("SELECT id FROM {}.oracle_proposal WHERE state = 'REVOKED' ORDER BY id")
+                .format(sql.Identifier(schema))
+            ).fetchall()
+        ]
+    has_cap = conn.execute(
+        """
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = %s AND table_name = 'tool_capability'
+        """,
+        (schema,),
+    ).fetchone()
+    if has_cap:
+        capabilities = [
+            str(r[0])
+            for r in conn.execute(
+                sql.SQL("SELECT id FROM {}.tool_capability WHERE revoked = TRUE ORDER BY id")
+                .format(sql.Identifier(schema))
+            ).fetchall()
+        ]
+    return oracles, capabilities
+
+
 def export_revocation_tombstones(dsn: str, destination: Path) -> dict:
     """Capture disabled accounts, revoked project grants, oracles, and tokens."""
     _database_args(dsn)
@@ -167,6 +209,8 @@ def export_revocation_tombstones(dsn: str, destination: Path) -> dict:
     revoked_memberships: list[dict[str, str]] = []
     revoked_oracles: list[str] = []
     revoked_capabilities: list[str] = []
+    schema_revoked_oracles: list[dict[str, str]] = []
+    schema_revoked_capabilities: list[dict[str, str]] = []
     with psycopg.connect(dsn, connect_timeout=5) as conn:
         if conn.execute("SELECT to_regclass('public.local_account')").fetchone()[0]:
             disabled_accounts = [
@@ -191,20 +235,23 @@ def export_revocation_tombstones(dsn: str, destination: Path) -> dict:
                 """
             ).fetchall()
             revoked_memberships = [{"username": r[0], "project_id": r[1]} for r in rows]
-        if conn.execute("SELECT to_regclass('public.oracle_proposal')").fetchone()[0]:
-            revoked_oracles = [
-                str(r[0])
+        revoked_oracles, revoked_capabilities = _schema_oracles_and_capabilities(conn, "public")
+        if conn.execute("SELECT to_regclass('public.project_workspace')").fetchone()[0]:
+            schemas = [
+                r[0]
                 for r in conn.execute(
-                    "SELECT id FROM public.oracle_proposal WHERE state = 'REVOKED' ORDER BY id"
+                    "SELECT schema_name FROM public.project_workspace"
+                    " WHERE schema_name <> 'public' ORDER BY schema_name"
                 ).fetchall()
             ]
-        if conn.execute("SELECT to_regclass('public.tool_capability')").fetchone()[0]:
-            revoked_capabilities = [
-                str(r[0])
-                for r in conn.execute(
-                    "SELECT id FROM public.tool_capability WHERE revoked = TRUE ORDER BY id"
-                ).fetchall()
-            ]
+            for schema in schemas:
+                if not _WORKSPACE_SCHEMA_RE.fullmatch(schema):
+                    continue
+                s_oracles, s_caps = _schema_oracles_and_capabilities(conn, schema)
+                for oid in s_oracles:
+                    schema_revoked_oracles.append({"schema": schema, "id": oid})
+                for cid in s_caps:
+                    schema_revoked_capabilities.append({"schema": schema, "id": cid})
     doc = {
         "format": TOMBSTONE_FORMAT,
         "exported_utc": datetime.now(timezone.utc).isoformat(),
@@ -212,6 +259,8 @@ def export_revocation_tombstones(dsn: str, destination: Path) -> dict:
         "revoked_memberships": revoked_memberships,
         "revoked_oracles": revoked_oracles,
         "revoked_capabilities": revoked_capabilities,
+        "schema_revoked_oracles": schema_revoked_oracles,
+        "schema_revoked_capabilities": schema_revoked_capabilities,
     }
     fd = _open_private_artifact(destination)
     try:
@@ -221,6 +270,34 @@ def export_revocation_tombstones(dsn: str, destination: Path) -> dict:
         destination.unlink(missing_ok=True)
         raise
     return doc
+
+
+def _revoke_schema_oracle(restored: psycopg.Connection, schema: str, pid: UUID) -> int:
+    ident = sql.Identifier(schema)
+    row = restored.execute(
+        sql.SQL("SELECT state FROM {}.oracle_proposal WHERE id = %s FOR UPDATE").format(ident),
+        (pid,),
+    ).fetchone()
+    if row and row[0] == "PROPOSED":
+        restored.execute(
+            sql.SQL(
+                """
+                UPDATE {}.oracle_proposal
+                SET state = 'APPROVED', reviewed_by = 'restore-tombstone',
+                    reviewed_at = now()
+                WHERE id = %s
+                """
+            ).format(ident),
+            (pid,),
+        )
+    updated = restored.execute(
+        sql.SQL(
+            "UPDATE {}.oracle_proposal SET state = 'REVOKED' "
+            "WHERE id = %s AND state = 'APPROVED'"
+        ).format(ident),
+        (pid,),
+    )
+    return updated.rowcount
 
 
 def apply_revocation_tombstones(restored: psycopg.Connection, tombstones: dict) -> int:
@@ -233,6 +310,8 @@ def apply_revocation_tombstones(restored: psycopg.Connection, tombstones: dict) 
     )
     if has_accounts:
         for username in tombstones.get("disabled_accounts", []):
+            if not isinstance(username, str):
+                raise ValueError("Invalid disabled account tombstone entry")
             cur = restored.execute(
                 """
                 UPDATE public.local_account
@@ -251,6 +330,12 @@ def apply_revocation_tombstones(restored: psycopg.Connection, tombstones: dict) 
                         (cur[0],),
                     )
         for grant in tombstones.get("revoked_memberships", []):
+            if (
+                not isinstance(grant, dict)
+                or not isinstance(grant.get("username"), str)
+                or not isinstance(grant.get("project_id"), str)
+            ):
+                raise ValueError("Invalid revoked membership tombstone entry")
             deleted = restored.execute(
                 """
                 DELETE FROM public.project_membership m
@@ -273,33 +358,50 @@ def apply_revocation_tombstones(restored: psycopg.Connection, tombstones: dict) 
                     )
     if restored.execute("SELECT to_regclass('public.oracle_proposal')").fetchone()[0]:
         for proposal_id in tombstones.get("revoked_oracles", []):
-            pid = UUID(proposal_id)
-            row = restored.execute(
-                "SELECT state FROM public.oracle_proposal WHERE id = %s FOR UPDATE",
-                (pid,),
-            ).fetchone()
-            if row and row[0] == "PROPOSED":
-                restored.execute(
-                    """
-                    UPDATE public.oracle_proposal
-                    SET state = 'APPROVED', reviewed_by = 'restore-tombstone',
-                        reviewed_at = now()
-                    WHERE id = %s
-                    """,
-                    (pid,),
-                )
-            updated = restored.execute(
-                "UPDATE public.oracle_proposal SET state = 'REVOKED' "
-                "WHERE id = %s AND state = 'APPROVED'",
-                (pid,),
-            )
-            applied += updated.rowcount
+            applied += _revoke_schema_oracle(restored, "public", UUID(proposal_id))
     if restored.execute("SELECT to_regclass('public.tool_capability')").fetchone()[0]:
         for cap_id in tombstones.get("revoked_capabilities", []):
             updated = restored.execute(
                 "UPDATE public.tool_capability SET revoked = TRUE "
                 "WHERE id = %s AND revoked = FALSE",
                 (UUID(cap_id),),
+            )
+            applied += updated.rowcount
+    for item in tombstones.get("schema_revoked_oracles", []):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("schema"), str)
+            or not isinstance(item.get("id"), str)
+            or not _WORKSPACE_SCHEMA_RE.fullmatch(item["schema"])
+        ):
+            raise ValueError("Invalid schema oracle tombstone entry")
+        schema = item["schema"]
+        if restored.execute(
+            "SELECT 1 FROM information_schema.tables "
+            "WHERE table_schema = %s AND table_name = 'oracle_proposal'",
+            (schema,),
+        ).fetchone():
+            applied += _revoke_schema_oracle(restored, schema, UUID(item["id"]))
+    for item in tombstones.get("schema_revoked_capabilities", []):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("schema"), str)
+            or not isinstance(item.get("id"), str)
+            or not _WORKSPACE_SCHEMA_RE.fullmatch(item["schema"])
+        ):
+            raise ValueError("Invalid schema capability tombstone entry")
+        schema = item["schema"]
+        if restored.execute(
+            "SELECT 1 FROM information_schema.tables "
+            "WHERE table_schema = %s AND table_name = 'tool_capability'",
+            (schema,),
+        ).fetchone():
+            updated = restored.execute(
+                sql.SQL(
+                    "UPDATE {}.tool_capability SET revoked = TRUE "
+                    "WHERE id = %s AND revoked = FALSE"
+                ).format(sql.Identifier(schema)),
+                (UUID(item["id"]),),
             )
             applied += updated.rowcount
     return applied
@@ -399,7 +501,7 @@ def _restore_verified_archive(
                         "--port", str(config.get("port", "5432")),
                         "--username", config["user"], "--dbname", scratch,
                     ],
-                    stdin=archive, env=environment, check=True, capture_output=True, timeout=120,
+                    stdin=archive, env=environment, check=True, capture_output=True, timeout=180,
                 )
             except (OSError, subprocess.SubprocessError) as error:
                 raise RuntimeError("Disposable restore could not complete") from error

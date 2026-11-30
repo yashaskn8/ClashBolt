@@ -26,8 +26,8 @@ PROMPT_TEMPLATE_PATH = Path(__file__).with_name("prompts") / "local_inventory_pl
 DIGEST_PATTERN = re.compile(r"[0-9a-f]{64}\Z")
 SECRET_PATTERNS = (
     re.compile(r"(postgresql|postgres|http|https)://[^\s\"']+", re.IGNORECASE),
-    re.compile(r"Bearer\s+[A-Za-z0-9._-]+", re.IGNORECASE),
-    re.compile(r"(password|secret|token)\s*=\s*[^\s,;]+", re.IGNORECASE),
+    re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE),
+    re.compile(r"(password|secret|token|apikey|api_key)\s*=\s*[^\s,;]+", re.IGNORECASE),
 )
 
 _AI_RUNTIME_DISABLED = False
@@ -46,15 +46,18 @@ MAX_CONTEXT_TOKENS = int(PROMPT_TEMPLATE.get("max_context_tokens", 512))
 MAX_OUTPUT_TOKENS = int(PROMPT_TEMPLATE.get("max_output_tokens", 256))
 
 
-def is_ai_disabled() -> bool:
-    """Global AI kill switch controlled by env flag or runtime operator toggle."""
-    env_flag = os.getenv("CLASHBOLT_AI_DISABLED", "").strip().lower() in (
+def _env_ai_disabled() -> bool:
+    return os.getenv("CLASHBOLT_AI_DISABLED", "").strip().lower() in (
         "1",
         "true",
         "yes",
         "on",
     )
-    return env_flag or _AI_RUNTIME_DISABLED
+
+
+def is_ai_disabled() -> bool:
+    """Global AI kill switch controlled by env flag or runtime operator toggle."""
+    return _env_ai_disabled() or _AI_RUNTIME_DISABLED
 
 
 def set_ai_disabled(disabled: bool) -> dict:
@@ -66,12 +69,7 @@ def set_ai_disabled(disabled: bool) -> dict:
 
 def ai_runtime_status() -> dict:
     """Inspect active kill-switch, template digest, and local model configuration."""
-    env_disabled = os.getenv("CLASHBOLT_AI_DISABLED", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-        "on",
-    )
+    env_disabled = _env_ai_disabled()
     model = os.getenv("CLASHBOLT_LOCAL_MODEL", "").strip()
     digest = os.getenv("CLASHBOLT_LOCAL_MODEL_DIGEST", "").strip()
     return {

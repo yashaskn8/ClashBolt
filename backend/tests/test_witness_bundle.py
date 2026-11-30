@@ -107,3 +107,18 @@ def test_bundle_cli_reports_invalid_data_and_missing_path(tmp_path, monkeypatch,
     path.write_bytes(b"not a zip")
     assert main() == 2
     assert json.loads(capsys.readouterr().out)["status"] == "INVALID"
+
+
+def test_deflated_oversized_member_rejected_without_unbounded_read():
+    """A deflated zip bomb member >100 KB is bounded-read and rejected cleanly."""
+    original = create_bundle(asyncio.run(execute("racy", "overlap")))
+    with zipfile.ZipFile(io.BytesIO(original)) as source:
+        manifest = source.read("manifest.json")
+        readme = source.read("README.txt")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as bomb:
+        bomb.writestr("manifest.json", manifest)
+        bomb.writestr("witness.json", b"{" + b" " * 150_000 + b"}")
+        bomb.writestr("README.txt", readme)
+    result = asyncio.run(verify_bundle(buf.getvalue()))
+    assert result["status"] == "INVALID"

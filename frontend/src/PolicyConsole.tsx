@@ -76,6 +76,7 @@ export default function PolicyConsole({
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
   const [reviewerToken, setReviewerToken] = useState('')
+  const [aiKillSwitch, setAiKillSwitch] = useState(false)
   const [busy, setBusy] = useState(false)
   const active = useRef(false)
   useLayoutEffect(() => {
@@ -88,6 +89,11 @@ export default function PolicyConsole({
 
   useEffect(() => {
     let mounted = true
+    request<{ kill_switch_active: boolean }>('/api/agent/ai-status')
+      .then((st) => {
+        if (mounted) setAiKillSwitch(st.kill_switch_active)
+      })
+      .catch(() => {})
     request<{ proposals: Rule[] }>('/api/oracle/proposals')
       .then((response) => {
         if (!mounted) return
@@ -287,6 +293,18 @@ export default function PolicyConsole({
     })
   }
 
+  async function toggleKillSwitch() {
+    await action(async () => {
+      const updated = await request<{ kill_switch_active: boolean }>(
+        '/api/agent/ai-kill-switch',
+        { disabled: !aiKillSwitch },
+        operator,
+      )
+      setAiKillSwitch(updated.kill_switch_active)
+      return updated
+    })
+  }
+
   return (
     <section id="agent-planning" className="panel policy-console" aria-labelledby="policy-title">
       <div className="panel-kicker">04 / RULE REVIEW + CAPABILITY BROKER</div>
@@ -348,7 +366,7 @@ export default function PolicyConsole({
           3a. Rank semantic conflict frontier
         </button>
         <button type="button" onClick={() => void modelPlan()}
-          disabled={busy || rule?.state !== 'APPROVED' || !operator}>
+          disabled={busy || rule?.state !== 'APPROVED' || !canOperate}>
           3b. Suggest local model plan
         </button>
         <button type="button" onClick={() => void issue()} disabled={busy || rule?.state !== 'APPROVED' || !plan || !canOperate}>4. Issue one-call capability</button>
@@ -368,8 +386,15 @@ export default function PolicyConsole({
           request('/api/agent/model-budget', undefined, operator)
         )} disabled={busy || !canOperate}>Inspect model obligations</button>
         <button type="button" onClick={() => void action(() => request('/api/tool-audit', undefined, operator))} disabled={busy || !canOperate}>Review tool audit</button>
-        <button type="button" onClick={() => void action(() => request('/api/agent/evaluate', { trials: 8 }, operator))} disabled={busy || !operator}>Compare deterministic baselines</button>
+        <button type="button" onClick={() => void action(() => request('/api/agent/evaluate', { trials: 8 }, operator))} disabled={busy || !canOperate}>Compare deterministic baselines</button>
+        <button type="button" onClick={() => void toggleKillSwitch()} disabled={busy || !canOperate}>
+          {aiKillSwitch ? 'Deactivate AI kill switch' : 'Activate AI kill switch'}
+        </button>
       </div>
+      <p className="help-text">
+        Evidence class: DEVELOPER_CONTROLLED · Local AI kill switch:
+        {aiKillSwitch ? ' ACTIVE' : ' INACTIVE'}.
+      </p>
       <p className="help-text">
         Local model mode is optional and unpromoted. Invalid or unavailable model
         responses fall back to the deterministic planner; no model can issue authority.

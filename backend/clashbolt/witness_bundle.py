@@ -78,8 +78,15 @@ async def verify_bundle(contents: bytes) -> dict:
                 )
             ):
                 return {"status": "INVALID", "reason": "Unexpected archive entries"}
-            manifest = parse_evidence_json(bundle.read("manifest.json"))
-            raw = bundle.read("witness.json")
+            with bundle.open("manifest.json") as mf_stream:
+                raw_manifest = mf_stream.read(100_001)
+            if len(raw_manifest) > 100_000:
+                return {"status": "INVALID", "reason": "Bundle manifest exceeds 100 KB"}
+            with bundle.open("witness.json") as w_stream:
+                raw = w_stream.read(100_001)
+            if len(raw) > 100_000:
+                return {"status": "INVALID", "reason": "Bundle witness exceeds 100 KB"}
+            manifest = parse_evidence_json(raw_manifest)
             witness = parse_evidence_json(raw)
             if not isinstance(manifest, dict) or not isinstance(witness, dict):
                 return {"status": "INVALID", "reason": "Malformed bundle JSON"}

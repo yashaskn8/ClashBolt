@@ -9,7 +9,12 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from clashbolt.experiment import execute
-from clashbolt.model_planner import is_ai_disabled, propose_model_plan
+from clashbolt.model_planner import (
+    ai_runtime_status,
+    is_ai_disabled,
+    propose_model_plan,
+    set_ai_disabled,
+)
 from clashbolt.oracle_workshop import RuleCandidate
 from clashbolt.planner import choose_plan, compare_strategies
 from clashbolt.policy import Policy
@@ -62,6 +67,10 @@ class FeedbackInput(StrictModel):
 
 class EvaluationInput(StrictModel):
     trials: int = Field(default=8, ge=1, le=20)
+
+
+class AiKillSwitchInput(StrictModel):
+    disabled: bool
 
 
 def require_operator(
@@ -426,5 +435,18 @@ def policy_router(dsn: str | None) -> APIRouter:
         require_operator(x_operator_token, http_request)
         require_policy(http_request)
         return await compare_strategies(request.trials)
+
+    @router.get("/agent/ai-status")
+    def get_ai_status():
+        return ai_runtime_status()
+
+    @router.post("/agent/ai-kill-switch")
+    def toggle_ai_kill_switch(
+        request: AiKillSwitchInput,
+        http_request: Request,
+        x_operator_token: str | None = Header(default=None),
+    ):
+        require_operator(x_operator_token, http_request)
+        return set_ai_disabled(request.disabled)
 
     return router

@@ -171,7 +171,9 @@ def test_opt_in_same_origin_react_build_is_static_and_api_remains_separate(
         assert "ready = true" in script.text
         health = client.get("/api/health")
         assert health.status_code == 200
-        assert health.json()["status"] == "ok"
+        # In local mode without a database, Gap 6 graceful degradation
+        # correctly reports "degraded" (database subsystem unavailable).
+        assert health.json()["status"] in ("ok", "degraded")
     monkeypatch.setenv("CLASHBOLT_FRONTEND_DIST", str(tmp_path))
     with pytest.raises(ValueError, match="built Vite"):
         create_app()

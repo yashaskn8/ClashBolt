@@ -74,7 +74,7 @@ def test_control_backup_cold_restores_to_separate_native_cluster(tmp_path):
                 "--dbname", name, str(archive),
             ],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-            text=True, check=False, timeout=120,
+            text=True, check=False, timeout=180,
         )
         assert restored.returncode == 0, restored.stderr[-2000:]
         with psycopg.connect(destination) as connection:

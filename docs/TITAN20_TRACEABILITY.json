@@ -1,10 +1,10 @@
 {
   "specification": "INTERLEAVE TITAN-20 Architecture",
   "revision": "2026-11-03",
-  "reviewed_head": "c8442e387cb85046c9ec4f90b645ce48d9df679a",
+  "reviewed_head": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
   "last_successful_ci": {
-    "commit": "c8442e387cb85046c9ec4f90b645ce48d9df679a",
-    "run_id": 45954570516
+    "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+    "run_id": 46249749930
   },
   "scope": "File-level candidate traceability. Status describes the whole requirement and each evidence record has the scope stated in its acceptance record.",
   "requirements": [
@@ -33,7 +33,8 @@
         "backend/tests/test_migration_rollback.py",
         "backend/tests/test_architecture_evolution.py",
         "backend/tests/test_edge_coverage.py",
-        "ci/tests/test_gate_validation.py"
+        "ci/tests/test_gate_validation.py",
+        "backend/tests/test_backup_tombstones.py"
       ],
       "acceptance": "No lost accepted runs or duplicate terminal states",
       "blockers": [
@@ -81,6 +82,25 @@
             "backend/tests/test_architecture_evolution.py",
             "backend/tests/test_backup.py",
             "backend/tests/test_backup_failure_paths.py",
+            "backend/tests/test_cold_restore.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_migration_rollback.py",
+            "backend/tests/test_store.py",
+            "backend/tests/test_windows_backup.py",
+            "ci/tests/test_gate_validation.py"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/backup.py",
+            "backend/clashbolt/store.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_backup.py",
+            "backend/tests/test_backup_failure_paths.py",
+            "backend/tests/test_backup_tombstones.py",
             "backend/tests/test_cold_restore.py",
             "backend/tests/test_edge_coverage.py",
             "backend/tests/test_migration_rollback.py",
@@ -158,6 +178,18 @@
             "backend/tests/test_fault_matrix.py",
             "backend/tests/test_native_worker_crash.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/store.py",
+            "backend/clashbolt/worker.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_fault_matrix.py",
+            "backend/tests/test_native_worker_crash.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -225,6 +257,20 @@
             "backend/tests/test_target_service.py",
             "backend/tests/test_target_service_boundaries.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/target_db.py",
+            "backend/clashbolt/target_service.py",
+            "backend/tests/test_target_db.py",
+            "backend/tests/test_target_host.py",
+            "backend/tests/test_target_reset_and_overhead.py",
+            "backend/tests/test_target_service.py",
+            "backend/tests/test_target_service_boundaries.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -268,12 +314,15 @@
       "code": [
         "backend/clashbolt/experiment.py",
         "backend/clashbolt/fixture_runner.py",
-        "backend/clashbolt/ungated.py"
+        "backend/clashbolt/ungated.py",
+        "backend/clashbolt/benchmarks.py"
       ],
       "tests": [
         "backend/tests/test_experiment.py",
         "backend/tests/test_fault_matrix.py",
-        "backend/tests/test_target_reset_and_overhead.py"
+        "backend/tests/test_target_reset_and_overhead.py",
+        "backend/tests/test_security_and_contracts.py",
+        "backend/tests/test_benchmarks_and_eval.py"
       ],
       "acceptance": "Measure controlled reproduction and gate overhead",
       "blockers": [
@@ -290,6 +339,22 @@
             "backend/clashbolt/ungated.py",
             "backend/tests/test_experiment.py",
             "backend/tests/test_fault_matrix.py",
+            "backend/tests/test_target_reset_and_overhead.py"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/benchmarks.py",
+            "backend/clashbolt/experiment.py",
+            "backend/clashbolt/fixture_runner.py",
+            "backend/clashbolt/ungated.py",
+            "backend/tests/test_benchmarks_and_eval.py",
+            "backend/tests/test_experiment.py",
+            "backend/tests/test_fault_matrix.py",
+            "backend/tests/test_security_and_contracts.py",
             "backend/tests/test_target_reset_and_overhead.py"
           ]
         }
@@ -352,6 +417,19 @@
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
           "acceptance_record": "Partial B5 evidence: independent invariant checker, strict witness validation, and mutant-oracle sensitivity tests passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/oracle_workshop.py",
+            "backend/clashbolt/witness.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_oracle_workshop.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_witness.py"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
           "covered_paths": [
             "backend/clashbolt/oracle_workshop.py",
             "backend/clashbolt/witness.py",
@@ -424,6 +502,22 @@
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
           "acceptance_record": "Partial B6 evidence: deterministic ZIP witness bundle, standalone replay verifier, and worker-queued minimization passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/reducer.py",
+            "backend/clashbolt/verification_jobs.py",
+            "backend/clashbolt/witness_bundle.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_reducer.py",
+            "backend/tests/test_verification_jobs.py",
+            "backend/tests/test_witness_bundle.py"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
           "covered_paths": [
             "backend/clashbolt/reducer.py",
             "backend/clashbolt/verification_jobs.py",
@@ -523,6 +617,24 @@
             "backend/tests/test_retry_storm.py",
             "backend/tests/test_worker_deadlocks.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/accounting.py",
+            "backend/clashbolt/store.py",
+            "backend/clashbolt/worker.py",
+            "backend/tests/test_architecture_evolution.py",
+            "backend/tests/test_multi_project_fair_load.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_queue_load.py",
+            "backend/tests/test_queue_metrics.py",
+            "backend/tests/test_resource_accounting.py",
+            "backend/tests/test_retry_storm.py",
+            "backend/tests/test_worker_deadlocks.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -584,6 +696,17 @@
             "backend/tests/test_oracle_workshop.py",
             "backend/tests/test_policy.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/oracle_workshop.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_oracle_workshop.py",
+            "backend/tests/test_policy.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -628,11 +751,14 @@
       ],
       "code": [
         "backend/clashbolt/planner.py",
-        "backend/clashbolt/model_planner.py"
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/benchmarks.py"
       ],
       "tests": [
         "backend/tests/test_model_planner.py",
-        "backend/tests/test_model_obligations.py"
+        "backend/tests/test_model_obligations.py",
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py"
       ],
       "acceptance": "Adjudicated yield per total cost within authorized budgets",
       "blockers": [
@@ -646,6 +772,20 @@
           "covered_paths": [
             "backend/clashbolt/model_planner.py",
             "backend/clashbolt/planner.py",
+            "backend/tests/test_model_obligations.py",
+            "backend/tests/test_model_planner.py"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/benchmarks.py",
+            "backend/clashbolt/model_planner.py",
+            "backend/clashbolt/planner.py",
+            "backend/tests/test_ai_governance.py",
+            "backend/tests/test_ai_harness.py",
             "backend/tests/test_model_obligations.py",
             "backend/tests/test_model_planner.py"
           ]
@@ -712,6 +852,18 @@
             "backend/tests/test_revocation_atomicity.py",
             "backend/tests/test_routes_policy.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/policy.py",
+            "backend/clashbolt/routes_policy.py",
+            "backend/tests/test_policy.py",
+            "backend/tests/test_revocation_atomicity.py",
+            "backend/tests/test_routes_policy.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -762,6 +914,18 @@
           "commit": "281e7423dca8e24e954760a20255a1c48bc2c4e5",
           "run_id": 45879599140,
           "acceptance_record": "Partial A4 evidence: persisted evidence-gap classifications, malformed-verdict abstention, and uncertified UNKNOWN handling passed CI release-gate.",
+          "covered_paths": [
+            "backend/clashbolt/agent_feedback.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_agent_feedback.py",
+            "backend/tests/test_agent_obligations.py",
+            "backend/tests/test_property_invariants.py"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
           "covered_paths": [
             "backend/clashbolt/agent_feedback.py",
             "backend/clashbolt/policy.py",
@@ -832,6 +996,18 @@
             "backend/tests/test_agent_obligations.py",
             "backend/tests/test_history_boundaries.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/agent_history.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_agent_history.py",
+            "backend/tests/test_agent_obligations.py",
+            "backend/tests/test_history_boundaries.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -890,6 +1066,18 @@
             "backend/tests/test_agent_obligations.py",
             "backend/tests/test_property_invariants.py"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/agent_feedback.py",
+            "backend/clashbolt/policy.py",
+            "backend/tests/test_agent_feedback.py",
+            "backend/tests/test_agent_obligations.py",
+            "backend/tests/test_property_invariants.py"
+          ]
         }
       ],
       "atomic_children": [
@@ -930,12 +1118,14 @@
       "dependencies": [],
       "code": [
         "backend/clashbolt/heldout.py",
-        "backend/clashbolt/evaluation_stats.py"
+        "backend/clashbolt/evaluation_stats.py",
+        "backend/clashbolt/benchmarks.py"
       ],
       "tests": [
         "backend/tests/test_heldout.py",
         "backend/tests/test_heldout_uncertainty.py",
-        "backend/tests/test_evaluation_stats.py"
+        "backend/tests/test_evaluation_stats.py",
+        "backend/tests/test_benchmarks_and_eval.py"
       ],
       "acceptance": "Report valid yield, false positives and cost without self-promotion",
       "blockers": [
@@ -981,7 +1171,8 @@
         "backend/tests/test_run_preview.py",
         "backend/tests/test_account_drafts.py",
         "backend/tests/test_edge_coverage.py",
-        "frontend/e2e/drafts.accounts.spec.ts"
+        "frontend/e2e/drafts.accounts.spec.ts",
+        "frontend/e2e/accessibility_and_ux.spec.ts"
       ],
       "acceptance": "Measure valid submission rate and version-bound admission",
       "blockers": [
@@ -998,6 +1189,21 @@
             "backend/tests/test_account_drafts.py",
             "backend/tests/test_edge_coverage.py",
             "backend/tests/test_run_preview.py",
+            "frontend/e2e/drafts.accounts.spec.ts",
+            "frontend/src/App.tsx"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/api.py",
+            "backend/clashbolt/store.py",
+            "backend/tests/test_account_drafts.py",
+            "backend/tests/test_edge_coverage.py",
+            "backend/tests/test_run_preview.py",
+            "frontend/e2e/accessibility_and_ux.spec.ts",
             "frontend/e2e/drafts.accounts.spec.ts",
             "frontend/src/App.tsx"
           ]
@@ -1063,6 +1269,18 @@
             "frontend/e2e/sse.accounts.spec.ts",
             "frontend/src/DurableMonitor.tsx"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/api.py",
+            "backend/tests/test_event_stream.py",
+            "frontend/e2e/monotonic.accounts.spec.ts",
+            "frontend/e2e/sse.accounts.spec.ts",
+            "frontend/src/DurableMonitor.tsx"
+          ]
         }
       ],
       "atomic_children": [
@@ -1121,6 +1339,18 @@
             "frontend/e2e/reviews.accounts.spec.ts",
             "frontend/src/WitnessReviews.tsx"
           ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/witness_bundle.py",
+            "backend/tests/test_witness_exports.py",
+            "backend/tests/test_witness_reviews.py",
+            "frontend/e2e/reviews.accounts.spec.ts",
+            "frontend/src/WitnessReviews.tsx"
+          ]
         }
       ],
       "atomic_children": [
@@ -1156,12 +1386,16 @@
       "code": [
         "backend/clashbolt/accounts.py",
         "backend/clashbolt/policy.py",
-        "frontend/src/PolicyConsole.tsx"
+        "frontend/src/PolicyConsole.tsx",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/routes_policy.py"
       ],
       "tests": [
         "backend/tests/test_accounts.py",
         "backend/tests/test_revocation_atomicity.py",
-        "frontend/e2e/roles.accounts.spec.ts"
+        "frontend/e2e/roles.accounts.spec.ts",
+        "backend/tests/test_route_auth_inventory.py",
+        "frontend/e2e/accessibility.accounts.spec.ts"
       ],
       "acceptance": "Zero stale approval and unauthorized access in declared tests",
       "blockers": [
@@ -1177,6 +1411,23 @@
             "backend/clashbolt/policy.py",
             "backend/tests/test_accounts.py",
             "backend/tests/test_revocation_atomicity.py",
+            "frontend/e2e/roles.accounts.spec.ts",
+            "frontend/src/PolicyConsole.tsx"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/accounts.py",
+            "backend/clashbolt/api.py",
+            "backend/clashbolt/policy.py",
+            "backend/clashbolt/routes_policy.py",
+            "backend/tests/test_accounts.py",
+            "backend/tests/test_revocation_atomicity.py",
+            "backend/tests/test_route_auth_inventory.py",
+            "frontend/e2e/accessibility.accounts.spec.ts",
             "frontend/e2e/roles.accounts.spec.ts",
             "frontend/src/PolicyConsole.tsx"
           ]
@@ -1216,14 +1467,17 @@
         "backend/clashbolt/accounting.py",
         "backend/clashbolt/ops_alerts.py",
         "backend/clashbolt/metrics.py",
-        "frontend/src/RecentRuns.tsx"
+        "frontend/src/RecentRuns.tsx",
+        "backend/clashbolt/logging_utils.py",
+        "backend/clashbolt/server.py"
       ],
       "tests": [
         "backend/tests/test_active_operations.py",
         "backend/tests/test_ops_alerts.py",
         "backend/tests/test_resource_accounting.py",
         "backend/tests/test_property_invariants.py",
-        "frontend/e2e/diagnostics.accounts.spec.ts"
+        "frontend/e2e/diagnostics.accounts.spec.ts",
+        "backend/tests/test_logging_and_clocks.py"
       ],
       "acceptance": "Measure cancellation latency and authoritative state agreement",
       "blockers": [
@@ -1244,6 +1498,25 @@
             "backend/clashbolt/metrics.py",
             "backend/clashbolt/ops_alerts.py",
             "backend/tests/test_active_operations.py",
+            "backend/tests/test_ops_alerts.py",
+            "backend/tests/test_property_invariants.py",
+            "backend/tests/test_resource_accounting.py",
+            "frontend/e2e/diagnostics.accounts.spec.ts",
+            "frontend/src/RecentRuns.tsx"
+          ]
+        },
+        {
+          "commit": "b41b14ba28fbc5f8b5edca6af917b4b16a8445f1",
+          "run_id": 46249749930,
+          "acceptance_record": "Wave 3 verified CI run 46249749930: security, frontend, compatibility (3.11/3.13), redteam, package, browser, and backend (including native target service) passed all release gates.",
+          "covered_paths": [
+            "backend/clashbolt/accounting.py",
+            "backend/clashbolt/logging_utils.py",
+            "backend/clashbolt/metrics.py",
+            "backend/clashbolt/ops_alerts.py",
+            "backend/clashbolt/server.py",
+            "backend/tests/test_active_operations.py",
+            "backend/tests/test_logging_and_clocks.py",
             "backend/tests/test_ops_alerts.py",
             "backend/tests/test_property_invariants.py",
             "backend/tests/test_resource_accounting.py",

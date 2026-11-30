@@ -1,7 +1,7 @@
 # TITAN-20 Traceability View (Generated)
 
-Reviewed head: `c8442e387cb85046c9ec4f90b645ce48d9df679a`  
-Last verified CI run: `45954570516` at `c8442e387cb85046c9ec4f90b645ce48d9df679a`
+Reviewed head: `b41b14ba28fbc5f8b5edca6af917b4b16a8445f1`  
+Last verified CI run: `46249749930` at `b41b14ba28fbc5f8b5edca6af917b4b16a8445f1`
 
 | ID | Title | Derived Status | Local Atoms | External Atoms | PDF Pages |
 | --- | --- | --- | --- | --- | --- |

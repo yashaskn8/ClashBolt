@@ -192,7 +192,8 @@ jobs:
               conn.execute("TRUNCATE account_login_throttle")
           PY
           CLASHBOLT_BROWSER_MODE=accounts npx playwright test --workers=1 \
-            e2e/reviews.accounts.spec.ts
+            e2e/reviews.accounts.spec.ts \
+            e2e/accessibility.accounts.spec.ts
       - name: Require frontend branch coverage
         working-directory: frontend
         run: node check-branch-coverage.mjs

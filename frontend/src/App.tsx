@@ -56,6 +56,14 @@ type Catalog = {
   oracle: { id: string; version: string; sha256: string; rule: string; authority: string }
 }
 
+type ReleaseProfile = {
+  scope: string
+  evidence_class: string
+  supported_targets: string[]
+  ai_enabled_by_default: boolean
+  ai_kill_switch_active: boolean
+}
+
 type RunPreview = {
   project_id: string
   step_budget: number
@@ -113,6 +121,13 @@ export default function App() {
   const [schedule, setSchedule] = useState<Schedule>('overlap')
   const [executionBackend, setExecutionBackend] = useState<ExecutionBackend>('memory')
   const [catalog, setCatalog] = useState<Catalog | null>(null)
+  const [releaseProfile, setReleaseProfile] = useState<ReleaseProfile>({
+    scope: 'SYNTHETIC_FIXTURE_ONLY',
+    evidence_class: 'DEVELOPER_CONTROLLED',
+    supported_targets: ['synthetic-inventory'],
+    ai_enabled_by_default: false,
+    ai_kill_switch_active: false,
+  })
   const [runPreview, setRunPreview] = useState<RunPreview | null>(null)
   const [previewUnavailable, setPreviewUnavailable] = useState(false)
   const [approvedOracleId, setApprovedOracleId] = useState<string | null>(null)
@@ -164,6 +179,10 @@ export default function App() {
       .then((response) => parseResponse<Catalog>(response))
       .then(setCatalog)
       .catch(() => setError('Cannot connect to the local API. Start uvicorn on 127.0.0.1:8000.'))
+    fetch('/api/release-profile')
+      .then((response) => parseResponse<ReleaseProfile>(response))
+      .then(setReleaseProfile)
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -610,6 +629,11 @@ export default function App() {
 
       <main className="main">
         <header className="topbar"><span>WORKSPACE <span className="crumb">/</span> EXPERIMENT LAB</span><span className="topbar-right">CLASHBOLT <b>0.2</b></span></header>
+        <aside className="scope-banner" data-testid="release-profile-banner" aria-label="Deployment scope">
+          <strong>{releaseProfile.scope}</strong>
+          <span> · Evidence class: {releaseProfile.evidence_class}</span>
+          <span> · AI default: OFF</span>
+        </aside>
         <section className="intro">
           <div className="eyebrow">CONTROLLED CONCURRENCY EXPLORATION</div>
           <h1>Find the clash.<br /><span>Prove the behavior.</span></h1>

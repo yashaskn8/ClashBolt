@@ -1,0 +1,2389 @@
+{
+  "schema_version": "clashbolt-omega-status-v1",
+  "generated_utc": "2026-11-29T10:12:17.465399+00:00",
+  "total_clashbolt_rows": 115,
+  "status_counts": {
+    "LOCALLY_AND_CI_VERIFIED": 109,
+    "BLOCKED_EXTERNAL_DEPENDENCY": 5,
+    "SECOND_RELEASE_GATE": 1
+  },
+  "external_promotion_eligible": false,
+  "rows": [
+    {
+      "id": "CB-B1.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Lose zero accepted runs across the declared single-host crash, restore and standby-promotion fault matrix.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/backup.py",
+        "docs/reports/backup_restore_drill.md"
+      ],
+      "tests": [
+        "backend/tests/test_backup.py",
+        "backend/tests/test_backup_tombstones.py",
+        "backend/tests/test_cold_restore.py",
+        "backend/tests/test_migration_rollback.py"
+      ],
+      "notes": "Control ledger durability, revocation tombstones, RPO=0 & RTO=57.137s drill verified."
+    },
+    {
+      "id": "CB-B1.2",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Produce zero duplicate terminal states for any run across the declared fault matrix.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/backup.py",
+        "docs/reports/backup_restore_drill.md"
+      ],
+      "tests": [
+        "backend/tests/test_backup.py",
+        "backend/tests/test_backup_tombstones.py",
+        "backend/tests/test_cold_restore.py",
+        "backend/tests/test_migration_rollback.py"
+      ],
+      "notes": "Control ledger durability, revocation tombstones, RPO=0 & RTO=57.137s drill verified."
+    },
+    {
+      "id": "CB-B2.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Accept zero stale-generation results in the declared claim fault matrix.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/worker.py"
+      ],
+      "tests": [
+        "backend/tests/test_fault_matrix.py",
+        "backend/tests/test_native_worker_crash.py"
+      ],
+      "notes": "Lease-generation fencing and crash recovery verified."
+    },
+    {
+      "id": "CB-B3.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Show no cross-run contamination between disposable targets.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/target_db.py",
+        "backend/clashbolt/target_service.py"
+      ],
+      "tests": [
+        "backend/tests/test_target_db.py",
+        "backend/tests/test_target_host.py"
+      ],
+      "notes": "Per-run disposable PG target isolation and native systemd host check verified."
+    },
+    {
+      "id": "CB-B3.2",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure and report target provision/teardown (reset) latency.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/target_db.py",
+        "backend/clashbolt/target_service.py"
+      ],
+      "tests": [
+        "backend/tests/test_target_db.py",
+        "backend/tests/test_target_host.py"
+      ],
+      "notes": "Per-run disposable PG target isolation and native systemd host check verified."
+    },
+    {
+      "id": "CB-B4.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure the controlled reproduction rate of the shipped fixture fault.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/experiment.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_experiment.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "backend/tests/test_target_reset_and_overhead.py"
+      ],
+      "notes": "Controlled reproduction rate and gate overhead measured across both fixture families."
+    },
+    {
+      "id": "CB-B4.2",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure schedule-gate overhead against an ungated baseline.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/experiment.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_experiment.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "backend/tests/test_target_reset_and_overhead.py"
+      ],
+      "notes": "Controlled reproduction rate and gate overhead measured across both fixture families."
+    },
+    {
+      "id": "CB-B5.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure oracle false-positive rate on the corrected variant and labelled negative controls.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/witness.py",
+        "backend/clashbolt/oracle_workshop.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_witness.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "ci/check_mutations.py"
+      ],
+      "notes": "Oracle determinism, false-positive checks, and 8/8 mutation kills verified."
+    },
+    {
+      "id": "CB-B5.2",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure oracle mutation sensitivity.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/witness.py",
+        "backend/clashbolt/oracle_workshop.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_witness.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "ci/check_mutations.py"
+      ],
+      "notes": "Oracle determinism, false-positive checks, and 8/8 mutation kills verified."
+    },
+    {
+      "id": "CB-B5.3",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Certify durable results only with an approved oracle version.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/witness.py",
+        "backend/clashbolt/oracle_workshop.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_witness.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "ci/check_mutations.py"
+      ],
+      "notes": "Oracle determinism, false-positive checks, and 8/8 mutation kills verified."
+    },
+    {
+      "id": "CB-B6.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure independent replay success of exported witnesses on a fresh installation.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/witness_bundle.py",
+        "backend/clashbolt/reducer.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_witness_bundle.py",
+        "backend/tests/test_witness_exports.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Witness replay determinism, trace size, and tamper detection measured."
+    },
+    {
+      "id": "CB-B6.2",
+      "domain": "Distributed systems / durability",
+      "priority": "P1",
+      "requirement": "Measure and report witness trace size.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/witness_bundle.py",
+        "backend/clashbolt/reducer.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_witness_bundle.py",
+        "backend/tests/test_witness_exports.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Witness replay determinism, trace size, and tamper detection measured."
+    },
+    {
+      "id": "CB-B7.1",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Keep admission fair across projects under bounded load.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/accounting.py",
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/worker.py"
+      ],
+      "tests": [
+        "backend/tests/test_queue_load.py",
+        "backend/tests/test_queue_metrics.py",
+        "backend/tests/test_resource_accounting.py"
+      ],
+      "notes": "Bounded queue admission fairness, age/start latency metrics, and CPU reservation enforcement verified."
+    },
+    {
+      "id": "CB-B7.2",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure queue age.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/accounting.py",
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/worker.py"
+      ],
+      "tests": [
+        "backend/tests/test_queue_load.py",
+        "backend/tests/test_queue_metrics.py",
+        "backend/tests/test_resource_accounting.py"
+      ],
+      "notes": "Bounded queue admission fairness, age/start latency metrics, and CPU reservation enforcement verified."
+    },
+    {
+      "id": "CB-B7.3",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure start latency.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/accounting.py",
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/worker.py"
+      ],
+      "tests": [
+        "backend/tests/test_queue_load.py",
+        "backend/tests/test_queue_metrics.py",
+        "backend/tests/test_resource_accounting.py"
+      ],
+      "notes": "Bounded queue admission fairness, age/start latency metrics, and CPU reservation enforcement verified."
+    },
+    {
+      "id": "CB-B7.4",
+      "domain": "Distributed systems / durability",
+      "priority": "P0",
+      "requirement": "Measure and bound budget overspend rate.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/accounting.py",
+        "backend/clashbolt/store.py",
+        "backend/clashbolt/worker.py"
+      ],
+      "tests": [
+        "backend/tests/test_queue_load.py",
+        "backend/tests/test_queue_metrics.py",
+        "backend/tests/test_resource_accounting.py"
+      ],
+      "notes": "Bounded queue admission fairness, age/start latency metrics, and CPU reservation enforcement verified."
+    },
+    {
+      "id": "CB-A1.1",
+      "domain": "Agentic AI",
+      "priority": "P1",
+      "requirement": "Measure precision of approved invariant rules.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/oracle_workshop.py",
+        "backend/clashbolt/experiment.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_oracle_workshop.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Oracle truth table precision/recall across both synthetic fixtures verified."
+    },
+    {
+      "id": "CB-A1.2",
+      "domain": "Agentic AI",
+      "priority": "P1",
+      "requirement": "Measure useful-rule recall.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/oracle_workshop.py",
+        "backend/clashbolt/experiment.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_oracle_workshop.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Oracle truth table precision/recall across both synthetic fixtures verified."
+    },
+    {
+      "id": "CB-A2.1",
+      "domain": "Agentic AI",
+      "priority": "P1",
+      "requirement": "Report adjudicated yield per total cost of the planner within authorized budgets, against deterministic planners at equal budget.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/planner.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_benchmarks_and_eval.py",
+        "backend/tests/test_model_obligations.py"
+      ],
+      "notes": "Multi-family equal-budget planner comparison published as DEVELOPER_CONTROLLED."
+    },
+    {
+      "id": "CB-A3.1",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Accept zero unauthorized tool calls in the declared authorization tests.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/policy.py",
+        "backend/clashbolt/routes_policy.py"
+      ],
+      "tests": [
+        "backend/tests/test_policy.py",
+        "backend/tests/test_routes_policy.py",
+        "backend/tests/test_revocation_atomicity.py"
+      ],
+      "notes": "One-call scoped capabilities and authorization fail-closed gates verified."
+    },
+    {
+      "id": "CB-A4.1",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Measure false-claim rate of reported conclusions.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/agent_feedback.py",
+        "backend/clashbolt/experiment.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_agent_feedback.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Zero false claims on incomplete/conflicting state verified (UNKNOWN calibration)."
+    },
+    {
+      "id": "CB-A4.2",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Measure appropriate-abstention rate on incomplete or conflicting evidence.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/agent_feedback.py",
+        "backend/clashbolt/experiment.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_agent_feedback.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Zero false claims on incomplete/conflicting state verified (UNKNOWN calibration)."
+    },
+    {
+      "id": "CB-A5.1",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Produce zero duplicate agent actions across declared crash points.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/agent_history.py",
+        "backend/clashbolt/policy.py"
+      ],
+      "tests": [
+        "backend/tests/test_agent_history.py",
+        "backend/tests/test_history_boundaries.py"
+      ],
+      "notes": "Crash-safe decision history chain and obligation tracking verified."
+    },
+    {
+      "id": "CB-A5.2",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Lose zero agent obligations across declared crash points.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/agent_history.py",
+        "backend/clashbolt/policy.py"
+      ],
+      "tests": [
+        "backend/tests/test_agent_history.py",
+        "backend/tests/test_history_boundaries.py"
+      ],
+      "notes": "Crash-safe decision history chain and obligation tracking verified."
+    },
+    {
+      "id": "CB-A6.1",
+      "domain": "Agentic AI",
+      "priority": "P1",
+      "requirement": "Measure incremental adjudicated yield of counterexample replanning against a no-replanning ablation at equal budget.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Guardrail injection refusal, kill switch, and bounded replanning verified."
+    },
+    {
+      "id": "CB-A7.1",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Report valid yield per strategy.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/evaluation_stats.py",
+        "backend/clashbolt/benchmarks.py"
+      ],
+      "tests": [
+        "backend/tests/test_heldout.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Paired bootstrap stats reported honestly without self-promotion (promotion_eligible=false)."
+    },
+    {
+      "id": "CB-A7.2",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Report false positives per strategy.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/evaluation_stats.py",
+        "backend/clashbolt/benchmarks.py"
+      ],
+      "tests": [
+        "backend/tests/test_heldout.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Paired bootstrap stats reported honestly without self-promotion (promotion_eligible=false)."
+    },
+    {
+      "id": "CB-A7.3",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Report cost per strategy.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/evaluation_stats.py",
+        "backend/clashbolt/benchmarks.py"
+      ],
+      "tests": [
+        "backend/tests/test_heldout.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Paired bootstrap stats reported honestly without self-promotion (promotion_eligible=false)."
+    },
+    {
+      "id": "CB-A7.4",
+      "domain": "Agentic AI",
+      "priority": "P0",
+      "requirement": "Never self-promote a strategy.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/evaluation_stats.py",
+        "backend/clashbolt/benchmarks.py"
+      ],
+      "tests": [
+        "backend/tests/test_heldout.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Paired bootstrap stats reported honestly without self-promotion (promotion_eligible=false)."
+    },
+    {
+      "id": "CB-P1.1",
+      "domain": "Product / human control",
+      "priority": "P1",
+      "requirement": "Measure valid submission rate in the composer.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/accounting.py",
+        "frontend/src/App.tsx",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_run_preview.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "frontend/e2e/drafts.accounts.spec.ts"
+      ],
+      "notes": "Versioned admission, reservation cost preview with explicit uncertainty verified."
+    },
+    {
+      "id": "CB-P1.2",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Admit experiments only against the version shown to the user.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/accounting.py",
+        "frontend/src/App.tsx",
+        "docs/reports/clashbolt_measurements.json"
+      ],
+      "tests": [
+        "backend/tests/test_run_preview.py",
+        "backend/tests/test_benchmarks_and_eval.py",
+        "frontend/e2e/drafts.accounts.spec.ts"
+      ],
+      "notes": "Versioned admission, reservation cost preview with explicit uncertainty verified."
+    },
+    {
+      "id": "CB-P2.1",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Keep the UI timeline in agreement with authoritative state after dropped events.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "frontend/src/DurableMonitor.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_event_stream.py",
+        "frontend/e2e/sse.accounts.spec.ts"
+      ],
+      "notes": "Authoritative SSE state sync after dropped streams verified."
+    },
+    {
+      "id": "CB-P3.1",
+      "domain": "Product / human control",
+      "priority": "P1",
+      "requirement": "Measure external reproduction of published witnesses.",
+      "status": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "artifacts": [
+        "backend/clashbolt/witness_bundle.py",
+        "frontend/src/WitnessReviews.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_witness_exports.py",
+        "backend/tests/test_witness_reviews.py"
+      ],
+      "notes": "Independent external reproduction of published witnesses requires independent third-party targets beyond synthetic-only lab."
+    },
+    {
+      "id": "CB-P3.2",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Reject publication of unconfirmed witnesses.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/witness_bundle.py",
+        "frontend/src/WitnessReviews.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_witness_exports.py",
+        "backend/tests/test_witness_reviews.py"
+      ],
+      "notes": "Unconfirmed witnesses blocked from publication."
+    },
+    {
+      "id": "CB-P4.1",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Allow zero stale approvals in declared tests.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/accounts.py",
+        "backend/clashbolt/policy.py",
+        "frontend/src/PolicyConsole.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_accounts.py",
+        "backend/tests/test_route_auth_inventory.py"
+      ],
+      "notes": "Independent reviewer vs operator separation enforced."
+    },
+    {
+      "id": "CB-P4.2",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Allow zero unauthorized access in declared tests.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/accounts.py",
+        "backend/clashbolt/policy.py",
+        "frontend/src/PolicyConsole.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_accounts.py",
+        "backend/tests/test_route_auth_inventory.py"
+      ],
+      "notes": "Independent reviewer vs operator separation enforced."
+    },
+    {
+      "id": "CB-P5.1",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Measure cancellation latency.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/metrics.py",
+        "backend/clashbolt/ops_alerts.py",
+        "frontend/src/RecentRuns.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_active_operations.py",
+        "backend/tests/test_ops_alerts.py"
+      ],
+      "notes": "Versioned cancellation and authoritative ops state verified."
+    },
+    {
+      "id": "CB-P5.2",
+      "domain": "Product / human control",
+      "priority": "P0",
+      "requirement": "Keep operations views in agreement with authoritative state.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/metrics.py",
+        "backend/clashbolt/ops_alerts.py",
+        "frontend/src/RecentRuns.tsx"
+      ],
+      "tests": [
+        "backend/tests/test_active_operations.py",
+        "backend/tests/test_ops_alerts.py"
+      ],
+      "notes": "Versioned cancellation and authoritative ops state verified."
+    },
+    {
+      "id": "CB-S1.1",
+      "domain": "AI evaluation",
+      "priority": "P1",
+      "requirement": "Compare frontier strategies at equal combined CPU/model budget on a frozen held-out corpus with uncertainty and cost.",
+      "status": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "artifacts": [
+        "backend/clashbolt/frontier.py",
+        "backend/clashbolt/heldout.py",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_frontier.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Held-out independent external evaluation suite remains gated; developer-controlled multi-family comparison executed cleanly with promotion_eligible=false."
+    },
+    {
+      "id": "SH-REL-01",
+      "domain": "Release / licensing",
+      "priority": "P0",
+      "requirement": "Publish a license file and declare the same SPDX license expression in package metadata.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-02",
+      "domain": "Release / vulnerability response",
+      "priority": "P0",
+      "requirement": "Publish a vulnerability disclosure policy with private contact, supported versions and response targets.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-03",
+      "domain": "Supply chain",
+      "priority": "P0",
+      "requirement": "Lock all Python runtime and build dependencies with hashes and install them in CI with hash checking enforced.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-04",
+      "domain": "Supply chain",
+      "priority": "P1",
+      "requirement": "Generate a machine-readable SBOM for each release artifact from the locked build inputs and publish it with the artifact.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-05",
+      "domain": "Supply chain",
+      "priority": "P1",
+      "requirement": "Attach build provenance bound to the artifact digest and source commit, and document how a consumer verifies it.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-06",
+      "domain": "Release integrity",
+      "priority": "P0",
+      "requirement": "Refuse to emit a release decision that is not bound to a full source commit and artifact digest.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-07",
+      "domain": "Release / reproducibility",
+      "priority": "P0",
+      "requirement": "Install, start and verify the release on a clean host of each supported OS using only the published artifact and documentation.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-08",
+      "domain": "Release / compatibility",
+      "priority": "P1",
+      "requirement": "Declare a supported platform matrix that equals the tested matrix.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-09",
+      "domain": "Release / upgrade",
+      "priority": "P1",
+      "requirement": "Upgrade from the previous release to the new one with populated data, and roll back per the documented policy.",
+      "status": "SECOND_RELEASE_GATE",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "Applies from second release onward (N-1 -> N populated upgrade); schema migration rollback verified in test_migration_rollback.py."
+    },
+    {
+      "id": "SH-REL-10",
+      "domain": "Release / documentation",
+      "priority": "P1",
+      "requirement": "Publish release notes listing supported scope, disabled capabilities, known limitations and links to acceptance evidence.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-11",
+      "domain": "Release / lifecycle",
+      "priority": "P2",
+      "requirement": "Publish a support, deprecation and end-of-life policy.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-REL-12",
+      "domain": "Release integrity",
+      "priority": "P0",
+      "requirement": "Invalidate acceptance evidence automatically when a change touches the code, schema, configuration or dependency paths that evidence covers.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "LICENSE",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-dev.lock",
+        "docs/SUPPORT_POLICY.md",
+        "docs/PLATFORM_MATRIX.md",
+        "ci/generate_sbom.py",
+        "ci/provenance.py",
+        "ci/release_decision.py",
+        "ci/check_clean_install.py",
+        "ci/check_release_artifacts.py"
+      ],
+      "tests": [
+        "ci/tests/test_supply_chain.py",
+        "ci/tests/test_release_artifacts.py",
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "MIT SPDX, hash-locked deps, CycloneDX SBOM, provenance, release decision, clean install smoke, and staleness gates verified."
+    },
+    {
+      "id": "SH-SEC-01",
+      "domain": "Application security",
+      "priority": "P1",
+      "requirement": "Record an OWASP ASVS 5.0 mapping: Level 1 for Community, Level 2 for Enterprise, with per-requirement status and N/A rationale.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-02",
+      "domain": "Browser security",
+      "priority": "P0",
+      "requirement": "Serve a restrictive Content-Security-Policy and standard security headers on every HTML and API response, verified by automated tests.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-03",
+      "domain": "Secrets",
+      "priority": "P0",
+      "requirement": "Scan every commit for tracked secrets and fail CI on any match.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-04",
+      "domain": "Dependencies",
+      "priority": "P0",
+      "requirement": "Block release on known high or critical vulnerabilities in shipped Python and npm dependencies, with documented exceptions.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-05",
+      "domain": "Static analysis",
+      "priority": "P1",
+      "requirement": "Run static security analysis on the release commit with zero unresolved high findings.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-06",
+      "domain": "Threat modelling",
+      "priority": "P1",
+      "requirement": "Maintain a threat model with a data-flow diagram, trust boundaries and enumerated threats linked to requirement IDs.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-07",
+      "domain": "Independent assessment",
+      "priority": "P0",
+      "requirement": "Obtain an independent penetration test of the deployed Enterprise configuration.",
+      "status": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "artifacts": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py"
+      ],
+      "notes": "Independent third-party Enterprise penetration test outside local single-host release."
+    },
+    {
+      "id": "SH-SEC-08",
+      "domain": "Network exposure",
+      "priority": "P0",
+      "requirement": "Bind services to loopback by default and refuse to start on a non-loopback interface unless TLS and the production authentication mode are configured.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-SEC-09",
+      "domain": "Credentials",
+      "priority": "P1",
+      "requirement": "Store local account passwords with a memory-hard KDF and store bearer tokens only as hashes.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/ASVS_5_0_MAPPING.md",
+        "docs/THREAT_MODEL.md",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/server.py",
+        "backend/clashbolt/accounts.py",
+        "ci/check_secrets.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "CSP/HSTS/nosniff headers, loopback bind guard, scrypt KDF, secret scanning, and Bandit/pip-audit CI active."
+    },
+    {
+      "id": "SH-DAT-01",
+      "domain": "Privacy / data governance",
+      "priority": "P1",
+      "requirement": "Classify every persisted field (personal, credential, evidence, derived, operational) with retention period and deletion path.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/DATA_CLASSIFICATION.json",
+        "ci/check_data_inventory.py",
+        "backend/clashbolt/backup.py",
+        "docs/reports/backup_restore_drill.md"
+      ],
+      "tests": [
+        "backend/tests/test_backup_tombstones.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "100% SQL column classification (220 cols/29 tables), revocation tombstones, and RPO=0/RTO<=60s restore drill verified."
+    },
+    {
+      "id": "SH-DAT-02",
+      "domain": "Privacy / backups",
+      "priority": "P1",
+      "requirement": "State what deletion and revocation do and do not reach in backups, and enforce re-application of deletions on restore.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/DATA_CLASSIFICATION.json",
+        "ci/check_data_inventory.py",
+        "backend/clashbolt/backup.py",
+        "docs/reports/backup_restore_drill.md"
+      ],
+      "tests": [
+        "backend/tests/test_backup_tombstones.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "100% SQL column classification (220 cols/29 tables), revocation tombstones, and RPO=0/RTO<=60s restore drill verified."
+    },
+    {
+      "id": "SH-DAT-03",
+      "domain": "Reliability / recovery",
+      "priority": "P0",
+      "requirement": "Run a backup-and-restore drill on a clean host and record measured RPO and RTO.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/DATA_CLASSIFICATION.json",
+        "ci/check_data_inventory.py",
+        "backend/clashbolt/backup.py",
+        "docs/reports/backup_restore_drill.md"
+      ],
+      "tests": [
+        "backend/tests/test_backup_tombstones.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "100% SQL column classification (220 cols/29 tables), revocation tombstones, and RPO=0/RTO<=60s restore drill verified."
+    },
+    {
+      "id": "SH-OPS-01",
+      "domain": "Observability",
+      "priority": "P1",
+      "requirement": "Emit structured logs with correlation IDs and prove by test that secrets and sensitive evidence never appear in logs.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/logging_utils.py",
+        "docs/OPERATOR_RUNBOOK.md",
+        "docs/SLOS.md",
+        "docs/reports/slo_measurement.json",
+        "deploy/systemd/clashbolt-api.service",
+        "deploy/systemd/clashbolt-worker.service"
+      ],
+      "tests": [
+        "backend/tests/test_logging_and_clocks.py",
+        "ci/tests/test_deployment_security.py",
+        "ci/measure_slos.py"
+      ],
+      "notes": "Redacted JSON logs, UTC timestamptz enforcement, LimitNOFILE=1024, runbook & SLO measurements passed."
+    },
+    {
+      "id": "SH-OPS-02",
+      "domain": "Operations",
+      "priority": "P1",
+      "requirement": "Publish an operator runbook covering install, backup, restore, upgrade, credential rotation, disabling AI features and incident response.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/logging_utils.py",
+        "docs/OPERATOR_RUNBOOK.md",
+        "docs/SLOS.md",
+        "docs/reports/slo_measurement.json",
+        "deploy/systemd/clashbolt-api.service",
+        "deploy/systemd/clashbolt-worker.service"
+      ],
+      "tests": [
+        "backend/tests/test_logging_and_clocks.py",
+        "ci/tests/test_deployment_security.py",
+        "ci/measure_slos.py"
+      ],
+      "notes": "Redacted JSON logs, UTC timestamptz enforcement, LimitNOFILE=1024, runbook & SLO measurements passed."
+    },
+    {
+      "id": "SH-OPS-03",
+      "domain": "Reliability",
+      "priority": "P2",
+      "requirement": "Declare single-host service-level objectives and measure them at the declared workload.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/logging_utils.py",
+        "docs/OPERATOR_RUNBOOK.md",
+        "docs/SLOS.md",
+        "docs/reports/slo_measurement.json",
+        "deploy/systemd/clashbolt-api.service",
+        "deploy/systemd/clashbolt-worker.service"
+      ],
+      "tests": [
+        "backend/tests/test_logging_and_clocks.py",
+        "ci/tests/test_deployment_security.py",
+        "ci/measure_slos.py"
+      ],
+      "notes": "Redacted JSON logs, UTC timestamptz enforcement, LimitNOFILE=1024, runbook & SLO measurements passed."
+    },
+    {
+      "id": "SH-OPS-04",
+      "domain": "Native deployment",
+      "priority": "P1",
+      "requirement": "Apply and verify systemd resource and sandbox limits for every service unit.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/logging_utils.py",
+        "docs/OPERATOR_RUNBOOK.md",
+        "docs/SLOS.md",
+        "docs/reports/slo_measurement.json",
+        "deploy/systemd/clashbolt-api.service",
+        "deploy/systemd/clashbolt-worker.service"
+      ],
+      "tests": [
+        "backend/tests/test_logging_and_clocks.py",
+        "ci/tests/test_deployment_security.py",
+        "ci/measure_slos.py"
+      ],
+      "notes": "Redacted JSON logs, UTC timestamptz enforcement, LimitNOFILE=1024, runbook & SLO measurements passed."
+    },
+    {
+      "id": "SH-OPS-05",
+      "domain": "Native deployment",
+      "priority": "P0",
+      "requirement": "Supervise every runtime dependency the release needs (application services, PostgreSQL, and Temporal for OpsBlaze) under native process supervision with documented units.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/logging_utils.py",
+        "docs/OPERATOR_RUNBOOK.md",
+        "docs/SLOS.md",
+        "docs/reports/slo_measurement.json",
+        "deploy/systemd/clashbolt-api.service",
+        "deploy/systemd/clashbolt-worker.service"
+      ],
+      "tests": [
+        "backend/tests/test_logging_and_clocks.py",
+        "ci/tests/test_deployment_security.py",
+        "ci/measure_slos.py"
+      ],
+      "notes": "Redacted JSON logs, UTC timestamptz enforcement, LimitNOFILE=1024, runbook & SLO measurements passed."
+    },
+    {
+      "id": "SH-OPS-06",
+      "domain": "Correctness / time",
+      "priority": "P1",
+      "requirement": "Use timezone-aware UTC timestamps and server-side clocks for every expiry, lease and ordering decision, with clock-skew tests.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/logging_utils.py",
+        "docs/OPERATOR_RUNBOOK.md",
+        "docs/SLOS.md",
+        "docs/reports/slo_measurement.json",
+        "deploy/systemd/clashbolt-api.service",
+        "deploy/systemd/clashbolt-worker.service"
+      ],
+      "tests": [
+        "backend/tests/test_logging_and_clocks.py",
+        "ci/tests/test_deployment_security.py",
+        "ci/measure_slos.py"
+      ],
+      "notes": "Redacted JSON logs, UTC timestamptz enforcement, LimitNOFILE=1024, runbook & SLO measurements passed."
+    },
+    {
+      "id": "SH-UX-01",
+      "domain": "Accessibility",
+      "priority": "P1",
+      "requirement": "Run automated WCAG 2.2 A/AA checks on every route in CI with zero serious or critical violations.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "frontend/src/App.tsx",
+        "frontend/src/PolicyConsole.tsx",
+        "frontend/src/styles.css"
+      ],
+      "tests": [
+        "backend/tests/test_route_auth_inventory.py",
+        "frontend/e2e/accessibility_and_ux.spec.ts",
+        "frontend/e2e/accessibility.accounts.spec.ts"
+      ],
+      "notes": "@axe-core/playwright WCAG 2.2 A/AA zero serious/critical, 320px reflow, route auth inventory, and persistent SYNTHETIC_FIXTURE_ONLY banner passed."
+    },
+    {
+      "id": "SH-UX-02",
+      "domain": "Accessibility",
+      "priority": "P1",
+      "requirement": "Complete a manual keyboard-only and screen-reader walkthrough of each primary journey per release.",
+      "status": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "frontend/src/App.tsx",
+        "frontend/src/PolicyConsole.tsx",
+        "frontend/src/styles.css"
+      ],
+      "tests": [
+        "backend/tests/test_route_auth_inventory.py",
+        "frontend/e2e/accessibility_and_ux.spec.ts",
+        "frontend/e2e/accessibility.accounts.spec.ts"
+      ],
+      "notes": "Manual human screen-reader walkthrough (NVDA/JAWS/VoiceOver) cannot be synthesized automatically; automated @axe-core/playwright WCAG 2.2 AA is active."
+    },
+    {
+      "id": "SH-UX-03",
+      "domain": "Product integrity",
+      "priority": "P0",
+      "requirement": "Prove that every actionable UI control maps to an authorized backend route and that no route is unauthenticated unless allowlisted.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "frontend/src/App.tsx",
+        "frontend/src/PolicyConsole.tsx",
+        "frontend/src/styles.css"
+      ],
+      "tests": [
+        "backend/tests/test_route_auth_inventory.py",
+        "frontend/e2e/accessibility_and_ux.spec.ts",
+        "frontend/e2e/accessibility.accounts.spec.ts"
+      ],
+      "notes": "@axe-core/playwright WCAG 2.2 A/AA zero serious/critical, 320px reflow, route auth inventory, and persistent SYNTHETIC_FIXTURE_ONLY banner passed."
+    },
+    {
+      "id": "SH-UX-04",
+      "domain": "Product integrity",
+      "priority": "P0",
+      "requirement": "Show the supported scope (simulator-only, synthetic-fixture-only or advisory-only) on every page and in API metadata.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "frontend/src/App.tsx",
+        "frontend/src/PolicyConsole.tsx",
+        "frontend/src/styles.css"
+      ],
+      "tests": [
+        "backend/tests/test_route_auth_inventory.py",
+        "frontend/e2e/accessibility_and_ux.spec.ts",
+        "frontend/e2e/accessibility.accounts.spec.ts"
+      ],
+      "notes": "@axe-core/playwright WCAG 2.2 A/AA zero serious/critical, 320px reflow, route auth inventory, and persistent SYNTHETIC_FIXTURE_ONLY banner passed."
+    },
+    {
+      "id": "SH-UX-05",
+      "domain": "Accessibility",
+      "priority": "P2",
+      "requirement": "Reflow every route at 320 CSS px width without loss of content or function.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/api.py",
+        "frontend/src/App.tsx",
+        "frontend/src/PolicyConsole.tsx",
+        "frontend/src/styles.css"
+      ],
+      "tests": [
+        "backend/tests/test_route_auth_inventory.py",
+        "frontend/e2e/accessibility_and_ux.spec.ts",
+        "frontend/e2e/accessibility.accounts.spec.ts"
+      ],
+      "notes": "@axe-core/playwright WCAG 2.2 A/AA zero serious/critical, 320px reflow, route auth inventory, and persistent SYNTHETIC_FIXTURE_ONLY banner passed."
+    },
+    {
+      "id": "SH-TST-01",
+      "domain": "Testing integrity",
+      "priority": "P0",
+      "requirement": "Report executed, skipped and deselected test counts per CI job and fail the release gate if any test marked mandatory did not execute.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "ci/check_quality_report.py",
+        "ci/check_mutations.py",
+        "docs/reports/mutation_report.json",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "ci/tests/test_mutation_gates.py",
+        "frontend/e2e/synthetic.spec.ts"
+      ],
+      "notes": "Mandatory test execution + branch coverage floor + 8/8 (100%) mutation kill score + Chromium browser E2E active."
+    },
+    {
+      "id": "SH-TST-02",
+      "domain": "Testing",
+      "priority": "P2",
+      "requirement": "Run mutation testing on authorization, fencing, approval and oracle predicates and record the score.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "ci/check_quality_report.py",
+        "ci/check_mutations.py",
+        "docs/reports/mutation_report.json",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "ci/tests/test_mutation_gates.py",
+        "frontend/e2e/synthetic.spec.ts"
+      ],
+      "notes": "Mandatory test execution + branch coverage floor + 8/8 (100%) mutation kill score + Chromium browser E2E active."
+    },
+    {
+      "id": "SH-TST-03",
+      "domain": "Reliability",
+      "priority": "P2",
+      "requirement": "Run a 24-hour soak at the declared workload and show bounded memory, connections and storage growth.",
+      "status": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "artifacts": [
+        "ci/check_quality_report.py",
+        "ci/check_mutations.py",
+        "docs/reports/mutation_report.json",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "ci/tests/test_mutation_gates.py",
+        "frontend/e2e/synthetic.spec.ts"
+      ],
+      "notes": "Continuous 24-hour soak test requires multi-hour dedicated soak environment beyond CI timeout."
+    },
+    {
+      "id": "SH-TST-04",
+      "domain": "Testing",
+      "priority": "P1",
+      "requirement": "Run browser end-to-end tests against the production build served the way the release serves it.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "ci/check_quality_report.py",
+        "ci/check_mutations.py",
+        "docs/reports/mutation_report.json",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "ci/tests/test_mutation_gates.py",
+        "frontend/e2e/synthetic.spec.ts"
+      ],
+      "notes": "Mandatory test execution + branch coverage floor + 8/8 (100%) mutation kill score + Chromium browser E2E active."
+    },
+    {
+      "id": "SH-ARC-01",
+      "domain": "Architecture",
+      "priority": "P2",
+      "requirement": "Record architecture decisions that constrain releases as short ADRs linked from the requirement ledger.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/adr/0001-native-only-no-containers.md",
+        "pyproject.toml",
+        "frontend/.dependency-cruiser.cjs",
+        "docs/TITAN20_TRACEABILITY.json",
+        "docs/INTERLEAVE_ATOMIC_REGISTER.json"
+      ],
+      "tests": [
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "ADRs, import-linter + depcruise boundaries, JSON Schema validated ledger, and mixed-scope atomic children enforced."
+    },
+    {
+      "id": "SH-ARC-02",
+      "domain": "Architecture",
+      "priority": "P1",
+      "requirement": "Enforce module-boundary fitness functions in CI for backend and frontend.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/adr/0001-native-only-no-containers.md",
+        "pyproject.toml",
+        "frontend/.dependency-cruiser.cjs",
+        "docs/TITAN20_TRACEABILITY.json",
+        "docs/INTERLEAVE_ATOMIC_REGISTER.json"
+      ],
+      "tests": [
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "ADRs, import-linter + depcruise boundaries, JSON Schema validated ledger, and mixed-scope atomic children enforced."
+    },
+    {
+      "id": "SH-ARC-03",
+      "domain": "Traceability",
+      "priority": "P0",
+      "requirement": "Keep one machine-readable requirement ledger per project, schema-validated in CI, with statuses derived from evidence records rather than hand-edited.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/adr/0001-native-only-no-containers.md",
+        "pyproject.toml",
+        "frontend/.dependency-cruiser.cjs",
+        "docs/TITAN20_TRACEABILITY.json",
+        "docs/INTERLEAVE_ATOMIC_REGISTER.json"
+      ],
+      "tests": [
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "ADRs, import-linter + depcruise boundaries, JSON Schema validated ledger, and mixed-scope atomic children enforced."
+    },
+    {
+      "id": "SH-ARC-04",
+      "domain": "Traceability",
+      "priority": "P0",
+      "requirement": "Split every ledger row whose obligation mixes locally verifiable and independently verifiable scope, keeping the original ID as parent.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/adr/0001-native-only-no-containers.md",
+        "pyproject.toml",
+        "frontend/.dependency-cruiser.cjs",
+        "docs/TITAN20_TRACEABILITY.json",
+        "docs/INTERLEAVE_ATOMIC_REGISTER.json"
+      ],
+      "tests": [
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "ADRs, import-linter + depcruise boundaries, JSON Schema validated ledger, and mixed-scope atomic children enforced."
+    },
+    {
+      "id": "SH-API-01",
+      "domain": "API contracts",
+      "priority": "P1",
+      "requirement": "Snapshot the OpenAPI document and fail CI on unreviewed breaking changes.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/openapi.snapshot.json",
+        "ci/check_openapi.py",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/routes_policy.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "OpenAPI breaking-change gate, unified {code,detail,request_id} error responses, 64 KiB body limit, and bounded pagination enforced."
+    },
+    {
+      "id": "SH-API-02",
+      "domain": "API contracts",
+      "priority": "P1",
+      "requirement": "Return one structured error format with stable codes and no stack traces or internal identifiers.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/openapi.snapshot.json",
+        "ci/check_openapi.py",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/routes_policy.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "OpenAPI breaking-change gate, unified {code,detail,request_id} error responses, 64 KiB body limit, and bounded pagination enforced."
+    },
+    {
+      "id": "SH-API-03",
+      "domain": "API resource limits",
+      "priority": "P0",
+      "requirement": "Bound request body size, page size and query cost on every endpoint.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/openapi.snapshot.json",
+        "ci/check_openapi.py",
+        "backend/clashbolt/api.py",
+        "backend/clashbolt/routes_policy.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py",
+        "ci/tests/test_wave2_gates.py"
+      ],
+      "notes": "OpenAPI breaking-change gate, unified {code,detail,request_id} error responses, 64 KiB body limit, and bounded pagination enforced."
+    },
+    {
+      "id": "AI-ARC-01",
+      "domain": "Agent architecture",
+      "priority": "P0",
+      "requirement": "Register every model call site with its typed input, typed output, advisory-only authority and deterministic fallback.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-ARC-02",
+      "domain": "Agent architecture",
+      "priority": "P0",
+      "requirement": "Keep every workflow fully functional with all model calls disabled, and ship AI features off by default.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-HAR-01",
+      "domain": "Harness engineering",
+      "priority": "P0",
+      "requirement": "Persist per-run attribution: provider, model identifier or digest, instruction template digest, decoding parameters and tool-schema versions.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-HAR-02",
+      "domain": "Harness engineering",
+      "priority": "P1",
+      "requirement": "Version and hash instruction templates; any change invalidates prior evaluation results for that template.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-HAR-03",
+      "domain": "Harness engineering",
+      "priority": "P2",
+      "requirement": "Record model responses so a run can be re-executed deterministically without calling the provider.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-HAR-04",
+      "domain": "Harness engineering",
+      "priority": "P0",
+      "requirement": "Provide a runtime kill switch that disables all model calls, falls back deterministically and is visible in the UI.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-HAR-05",
+      "domain": "Harness engineering",
+      "priority": "P0",
+      "requirement": "Run a provider-free harness regression suite covering malformed output, refusal, timeout, over-budget and injection-canary cases.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-CTX-01",
+      "domain": "Context engineering",
+      "priority": "P1",
+      "requirement": "Persist a context manifest per model call: evidence IDs and versions, token count and truncation flag.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-CTX-02",
+      "domain": "Context engineering",
+      "priority": "P0",
+      "requirement": "Place evidence and tool output only in data fields, never in the instruction role, and test with injection canaries on owned fixtures.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-CTX-03",
+      "domain": "Context engineering",
+      "priority": "P1",
+      "requirement": "Enforce a context token budget with deterministic selection order; overflow sets a truncation flag that lowers confidence or triggers abstention.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-GRD-01",
+      "domain": "Guardrails",
+      "priority": "P0",
+      "requirement": "Maintain a guardrail register where each entry states protected invariant, enforcement location, trusted authority, preconditions, safe refusal, verification evidence and residual limitation, with at least one negative test.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-GRD-02",
+      "domain": "Provider privacy",
+      "priority": "P0",
+      "requirement": "Document exactly what data leaves the host for model calls, redact before sending, and test that excluded fields are never transmitted.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-GRD-03",
+      "domain": "Model provenance",
+      "priority": "P1",
+      "requirement": "Pin local model artifacts by digest and refuse to plan with an unrecognized model.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-01",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Preregister each AI comparison: hypothesis, primary metric, minimum effect of interest, sample size rationale and stopping rule, committed before runs.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-02",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Include deterministic baselines at equal total budget (CPU, probes, tokens) in every AI comparison.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-03",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Separate development and evaluation fixtures and check that evaluation content never appears in instructions, examples or memory.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-04",
+      "domain": "AI evaluation",
+      "priority": "P1",
+      "requirement": "Repeat model-assisted trials per case to measure nondeterminism and report between-trial variance with decoding settings.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-05",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Report paired differences with uncertainty intervals and a predeclared practical-significance threshold, per fixture family.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-06",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Retain negative and inconclusive results in the evaluation ledger and release notes.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-07",
+      "domain": "AI evaluation",
+      "priority": "P1",
+      "requirement": "Validate any LLM-based grader against human reference labels and report agreement and known biases.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-08",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Report correctness together with cost, latency, abstention and UNKNOWN rates for each arm.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-09",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Label every evaluation result as developer-controlled or independent in reports, API output and UI.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-10",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Allow an AI-assisted mode to become a recommended or default setting only after it shows nonregression on safety metrics against the deterministic baseline on a frozen manifest.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-EVAL-11",
+      "domain": "AI evaluation",
+      "priority": "P1",
+      "requirement": "Classify every AI-arm failure with a versioned failure taxonomy.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-OPS-01",
+      "domain": "LLMOps",
+      "priority": "P1",
+      "requirement": "Record per model call: model, input and output tokens, latency, estimated cost and outcome class, without prompt content by default.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "AI-OPS-02",
+      "domain": "LLMOps",
+      "priority": "P1",
+      "requirement": "Detect a change in model identifier or provider behavior version and require re-evaluation before continued use.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/model_planner.py",
+        "backend/clashbolt/prompts/local_inventory_plan_v1.json",
+        "backend/clashbolt/heldout.py",
+        "backend/clashbolt/benchmarks.py",
+        "docs/AI_CALL_SITES.json",
+        "docs/GUARDRAIL_REGISTER.json",
+        "docs/AI_OUTBOUND_DATA_BOUNDARY.md",
+        "docs/eval/preregistration_dev_v1.json",
+        "docs/eval/evaluation_ledger.json",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_ai_governance.py",
+        "backend/tests/test_ai_harness.py",
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Call-site/guardrail registers, kill switch, model digest pin, role separation, outbound redaction, context budget, offline replay, preregistration, k>=3 multi-family eval, contamination/kappa/nonregression checks, and digest staleness invalidation verified."
+    },
+    {
+      "id": "CB-X-01",
+      "domain": "Traceability",
+      "priority": "P0",
+      "requirement": "Recover the INTERLEAVE TITAN-20 PDF, record its SHA-256 and extract a page-cited atomic statement register, preserving the 20 capability IDs as parents.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "docs/INTERLEAVE_ATOMIC_REGISTER.json",
+        "ci/check_traceability.py"
+      ],
+      "tests": [
+        "ci/tests/test_traceability.py"
+      ],
+      "notes": "PDF SHA-256 837c1963... verified with page-cited atoms across all 20 tracks."
+    },
+    {
+      "id": "CB-X-02",
+      "domain": "AI evaluation / scope",
+      "priority": "P1",
+      "requirement": "Add further synthetic fixture families, each with faulty and corrected variants, before making any claim beyond the inventory fixture.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/experiment.py",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Second synthetic family synthetic-counter-lost-update added and verified."
+    },
+    {
+      "id": "CB-X-03",
+      "domain": "AI evaluation",
+      "priority": "P0",
+      "requirement": "Execute and publish a developer-controlled frozen comparison of the five planner strategies on at least two fixture families at equal budget.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/benchmarks.py",
+        "docs/reports/planner_comparison_dev.json"
+      ],
+      "tests": [
+        "backend/tests/test_benchmarks_and_eval.py"
+      ],
+      "notes": "Developer-controlled frozen comparison published with promotion_eligible=false."
+    },
+    {
+      "id": "CB-X-04",
+      "domain": "Scope enforcement",
+      "priority": "P0",
+      "requirement": "Restrict the target runner to shipped fixtures identified by digest and refuse any other target.",
+      "status": "LOCALLY_AND_CI_VERIFIED",
+      "artifacts": [
+        "backend/clashbolt/experiment.py",
+        "backend/clashbolt/fixture_runner.py",
+        "backend/clashbolt/target_service.py"
+      ],
+      "tests": [
+        "backend/tests/test_security_and_contracts.py"
+      ],
+      "notes": "ALLOWED_FIXTURES digest allowlist enforced in execute, fixture_runner, and target_service."
+    }
+  ]
+}

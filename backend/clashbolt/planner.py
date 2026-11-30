@@ -15,6 +15,7 @@ from clashbolt.experiment import (
     TARGET_REVISION,
     execute,
 )
+from clashbolt.trajectory_eval import aggregate_trajectory_stats, evaluate_trajectory
 
 Strategy = Literal["semantic", "random", "coverage"]
 Variant = Literal["racy", "locked"]
@@ -88,6 +89,7 @@ async def compare_strategies(trials: int = 8) -> dict:
         fails = 0
         unknowns = 0
         receipts = []
+        trajectories = []
         for seed in range(trials):
             plan = choose_plan(strategy=strategy, variant="racy", seed=seed)
             witness = await execute(plan["variant"], plan["schedule"])
@@ -99,12 +101,17 @@ async def compare_strategies(trials: int = 8) -> dict:
                 "verdict": witness["verdict"],
                 "evidence_sha256": witness["evidence_sha256"],
             })
+            # Gap 8: Evaluate trajectory quality for each trial.
+            trajectories.append(evaluate_trajectory(
+                plan, witness, step_budget=4,
+            ))
         results[strategy] = {
             "controlled_failures": fails,
             "unknowns": unknowns,
             "trials": trials,
             "gate_budget": 4 * trials,
             "receipts": receipts,
+            "trajectory_stats": aggregate_trajectory_stats(trajectories),
         }
     baseline = max(
         ("random", "coverage"),

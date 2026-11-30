@@ -31,6 +31,10 @@ SENSITIVE_KEYS = frozenset({
 _REDACT_PATTERNS = (
     (re.compile(r"postgres(?:ql)?://[^\s\"']+", re.IGNORECASE), "[REDACTED_DSN]"),
     (re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE), "Bearer [REDACTED]"),
+    (
+        re.compile(r"(password|secret|token|apikey|api_key)\s*=\s*[^\s,;\"']+", re.IGNORECASE),
+        r"\1=[REDACTED]",
+    ),
     (re.compile(r"\bAKIA[A-Z0-9]{16}\b"), "[REDACTED_AWS_KEY]"),
     (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "[REDACTED_GH_TOKEN]"),
     (re.compile(r"cb-canary-[A-Za-z0-9_-]+"), "[REDACTED_CANARY]"),
@@ -70,7 +74,7 @@ class JsonLogFormatter(logging.Formatter):
         if isinstance(extra, dict):
             for k, v in extra.items():
                 payload[str(k)] = redact_value(v, key=str(k))
-        return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
 
 
 def get_logger(name: str = "clashbolt") -> logging.Logger:

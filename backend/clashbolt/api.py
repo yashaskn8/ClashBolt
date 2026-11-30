@@ -6,8 +6,10 @@ import hmac
 import json
 import os
 import secrets
+import threading as _threading
 import time
 from collections import OrderedDict
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -34,7 +36,11 @@ from clashbolt.accounts import (
     sign_session,
     verify_session,
 )
+from clashbolt.context_manager import (
+    context_quality_score,
+)
 from clashbolt.experiment import (
+    ALLOWED_FIXTURES,
     FIXTURE,
     FIXTURE_HASH,
     ORACLE_HASH,
@@ -47,13 +53,37 @@ from clashbolt.experiment import (
     execute,
 )
 from clashbolt.logging_utils import get_logger, log_event
-from clashbolt.metrics import operational_metrics
+from clashbolt.metrics import (
+    db_health_metrics,
+    operational_metrics,
+    rate_limit_metrics,
+    record_db_connection_acquire,
+    record_rate_limit_reject,
+    record_request_duration,
+    request_duration_metrics,
+)
+from clashbolt.model_planner import is_ai_disabled
 from clashbolt.ops_alerts import diagnose_operations
 from clashbolt.policy import POLICY_SCHEMA_VERSION
 from clashbolt.reducer import reduce_witness
+from clashbolt.resilience import (
+    all_breaker_statuses,
+    dead_letter_snapshot,
+    get_breaker,
+)
 from clashbolt.routes_policy import policy_router, require_operator
 from clashbolt.server import validate_bind_config
 from clashbolt.store import BASE_SCHEMA_VERSION, MAX_EVENT_VERSION, Ledger
+from clashbolt.tool_registry import ToolStatus, get_tool_registry
+from clashbolt.tracing import (
+    Span,
+    _store_span,
+    format_traceparent,
+    get_trace,
+    parse_traceparent,
+    recent_traces,
+    trace_metrics,
+)
 from clashbolt.verification_jobs import VerificationJobs
 from clashbolt.witness import validate_contract, verify
 from clashbolt.witness_bundle import create_bundle
@@ -65,6 +95,193 @@ CSP_POLICY = (
     "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
 _API_LOGGER = get_logger("clashbolt.api")
+
+# ---------------------------------------------------------------------------
+# Gap 3: Per-route rate limiting (in-process, no Redis dependency)
+# ---------------------------------------------------------------------------
+_RATE_LIMIT_MUTATION = max(1, int(os.getenv("CLASHBOLT_RATE_LIMIT_MUTATION", "120")))
+_RATE_LIMIT_READ = max(1, int(os.getenv("CLASHBOLT_RATE_LIMIT_READ", "300")))
+_RATE_WINDOW_SECONDS = 60
+_RATE_EXEMPT = frozenset({
+    "/api/health", "/api/ready", "/api/catalog", "/api/release-profile",
+})
+
+_rate_lock = _threading.Lock()
+_rate_buckets: dict[str, list[float]] = {}
+_RATE_MAX_PEERS = 256
+
+
+def _check_rate_limit(peer_ip: str, path: str, method: str) -> tuple[bool, dict[str, str]]:
+    """Return (allowed, headers). Headers always include current state."""
+    if path in _RATE_EXEMPT:
+        return True, {}
+    is_mutation = method in ("POST", "PUT", "PATCH", "DELETE")
+    limit = max(1, _RATE_LIMIT_MUTATION if is_mutation else _RATE_LIMIT_READ)
+    # Key by peer and mutation class only — not raw path — to prevent
+    # bucket-exhaustion attacks where arbitrary 404 paths evict live buckets.
+    key = f"{peer_ip}:{1 if is_mutation else 0}"
+    now = time.monotonic()
+    cutoff = now - _RATE_WINDOW_SECONDS
+    with _rate_lock:
+        # Prune stale peers before active eviction so expired entries do not evict live traffic.
+        if key not in _rate_buckets and len(_rate_buckets) >= _RATE_MAX_PEERS:
+            stale_keys = [
+                k for k, ts_list in _rate_buckets.items()
+                if not ts_list or ts_list[-1] <= cutoff
+            ]
+            for stale_k in stale_keys:
+                del _rate_buckets[stale_k]
+            if len(_rate_buckets) >= _RATE_MAX_PEERS and _rate_buckets:
+                oldest_key = min(
+                    _rate_buckets,
+                    key=lambda k: _rate_buckets[k][-1] if _rate_buckets[k] else 0.0,
+                )
+                del _rate_buckets[oldest_key]
+        timestamps = _rate_buckets.setdefault(key, [])
+        timestamps[:] = [t for t in timestamps if t > cutoff]
+        remaining = max(0, limit - len(timestamps))
+        headers = {
+            "X-RateLimit-Limit": str(limit),
+            "X-RateLimit-Remaining": str(remaining),
+            "X-RateLimit-Window": str(_RATE_WINDOW_SECONDS),
+        }
+        if remaining == 0:
+            retry_after = int(timestamps[0] - cutoff) + 1
+            headers["Retry-After"] = str(max(1, retry_after))
+            return False, headers
+        timestamps.append(now)
+        headers["X-RateLimit-Remaining"] = str(max(0, remaining - 1))
+    return True, headers
+
+
+# ---------------------------------------------------------------------------
+# Gap 4: Scoped idempotency keys for mutation endpoints (in-process LRU)
+# ---------------------------------------------------------------------------
+_IDEMPOTENCY_TTL = 300  # 5 minutes
+_IDEMPOTENCY_MAX = 1024
+_IDEMPOTENCY_MAX_BODY_BYTES = 262_144  # 256 KB response cache cap
+_IDEMPOTENCY_CONFLICT = object()
+_IDEMPOTENCY_INFLIGHT = object()
+
+_idempotency_lock = _threading.Lock()
+_idempotency_cache: OrderedDict[str, tuple[float, int, dict, str]] = OrderedDict()
+_idempotency_inflight: set[str] = set()
+
+
+def _scoped_idem_key(key: str, scope: str = "") -> str:
+    return f"{scope}|{key}" if scope else key
+
+
+def _lookup_idempotency(
+    key: str | None,
+    *,
+    scope: str = "",
+    body_sha256: str | None = None,
+) -> tuple[int, dict] | object | None:
+    """Return cached (status_code, body), conflict sentinel, or None."""
+    if not key:
+        return None
+    cache_key = _scoped_idem_key(key, scope)
+    now = time.monotonic()
+    with _idempotency_lock:
+        entry = _idempotency_cache.get(cache_key)
+        if entry is None:
+            return None
+        ts, status, body, stored_hash = entry
+        if now - ts > _IDEMPOTENCY_TTL:
+            _idempotency_cache.pop(cache_key, None)
+            return None
+        if body_sha256 is not None and stored_hash and stored_hash != body_sha256:
+            return _IDEMPOTENCY_CONFLICT
+        _idempotency_cache.move_to_end(cache_key)
+        return status, body
+
+
+def _check_idempotency(key: str | None, *, scope: str = "") -> tuple[int, dict] | None:
+    """Return cached (status_code, body) if a matching key exists and is fresh."""
+    res = _lookup_idempotency(key, scope=scope)
+    if res is _IDEMPOTENCY_CONFLICT:
+        return None
+    return res  # type: ignore[return-value]
+
+
+def _claim_idempotency(
+    key: str,
+    *,
+    scope: str = "",
+    body_sha256: str = "",
+) -> tuple[int, dict] | object | None:
+    """Atomically look up cached result or mark key as in-flight under lock."""
+    cache_key = _scoped_idem_key(key, scope)
+    now = time.monotonic()
+    with _idempotency_lock:
+        entry = _idempotency_cache.get(cache_key)
+        if entry is not None:
+            ts, status, body, stored_hash = entry
+            if now - ts > _IDEMPOTENCY_TTL:
+                _idempotency_cache.pop(cache_key, None)
+            elif stored_hash and stored_hash != body_sha256:
+                return _IDEMPOTENCY_CONFLICT
+            else:
+                _idempotency_cache.move_to_end(cache_key)
+                return status, body
+        if cache_key in _idempotency_inflight:
+            return _IDEMPOTENCY_INFLIGHT
+        _idempotency_inflight.add(cache_key)
+        return None
+
+
+def _release_idempotency(key: str, *, scope: str = "") -> None:
+    cache_key = _scoped_idem_key(key, scope)
+    with _idempotency_lock:
+        _idempotency_inflight.discard(cache_key)
+
+
+def _store_idempotency(
+    key: str | None,
+    status_code: int,
+    body: dict,
+    *,
+    scope: str = "",
+    body_sha256: str = "",
+) -> None:
+    """Cache a mutation response for idempotent replay."""
+    if not key:
+        return
+    cache_key = _scoped_idem_key(key, scope)
+    now = time.monotonic()
+    with _idempotency_lock:
+        _idempotency_inflight.discard(cache_key)
+        _idempotency_cache[cache_key] = (now, status_code, body, body_sha256)
+        _idempotency_cache.move_to_end(cache_key)
+        while len(_idempotency_cache) > _IDEMPOTENCY_MAX:
+            _idempotency_cache.popitem(last=False)
+
+
+# Mutation routes eligible for idempotency key support.
+_IDEMPOTENT_ROUTES = frozenset({
+    "/api/runs",
+    "/api/oracle/proposals",
+    "/api/agent/plans",
+})
+_IDEMPOTENT_PREFIXES = (
+    "/api/agent/plans/",
+    "/api/runs/",
+)
+
+
+def _is_idempotent_route(path: str) -> bool:
+    """Check if a path is eligible for idempotency key caching."""
+    if path in _IDEMPOTENT_ROUTES:
+        return True
+    for prefix in _IDEMPOTENT_PREFIXES:
+        if path.startswith(prefix) and (
+            path.endswith("/feedback")
+            or path.endswith("/verification-jobs")
+            or path.endswith("/exports")
+        ):
+            return True
+    return False
 
 
 def _resolve_request_id(request: Request) -> str:
@@ -189,7 +406,44 @@ class WitnessReviewInput(BaseModel):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="ClashBolt Synthetic Lab", version="0.3.0")
+    dsn = os.getenv("CLASHBOLT_DATABASE_URL")
+
+    @asynccontextmanager
+    async def lifespan(_application: FastAPI):
+        """Gap 2: Explicit startup validation and shutdown logging."""
+        log_event(_API_LOGGER, "lifecycle_startup", phase="begin")
+        if dsn:
+            try:
+                import psycopg
+                with psycopg.connect(dsn, connect_timeout=5) as conn:
+                    conn.execute("SELECT 1")
+                log_event(
+                    _API_LOGGER, "lifecycle_startup",
+                    phase="database_verified", storage="postgresql",
+                )
+            except Exception as exc:
+                log_event(
+                    _API_LOGGER, "lifecycle_startup",
+                    phase="database_unavailable", error=str(exc),
+                )
+        else:
+            log_event(
+                _API_LOGGER, "lifecycle_startup",
+                phase="no_database", storage="memory-only",
+            )
+        log_event(_API_LOGGER, "lifecycle_startup", phase="complete")
+        yield
+        log_event(_API_LOGGER, "lifecycle_shutdown", phase="begin")
+        # Clear in-process caches on shutdown.
+        with _rate_lock:
+            _rate_buckets.clear()
+        with _idempotency_lock:
+            _idempotency_cache.clear()
+        log_event(_API_LOGGER, "lifecycle_shutdown", phase="complete")
+
+    app = FastAPI(
+        title="ClashBolt Synthetic Lab", version="0.3.0", lifespan=lifespan,
+    )
 
     @app.exception_handler(PermissionError)
     async def permission_revoked(request: Request, _error: PermissionError):
@@ -242,13 +496,110 @@ def create_app() -> FastAPI:
             tls_certfile=os.getenv("CLASHBOLT_TLS_CERTFILE"),
             tls_keyfile=os.getenv("CLASHBOLT_TLS_KEYFILE"),
         )
-    dsn = os.getenv("CLASHBOLT_DATABASE_URL")
     account_store = AccountStore(dsn) if access_mode == "accounts" and dsn else None
     session_secret = os.getenv("CLASHBOLT_SESSION_SECRET", "")
     if access_mode == "accounts" and (
         account_store is None or len(session_secret) < 32
     ):
         raise ValueError("Account mode needs database and a 32-character session secret")
+    # Register idempotency guard innermost so local_only, CORS, private_access,
+    # and account_access enforce peer/origin/session/role before any replay.
+    @app.middleware("http")
+    async def idempotency_guard(request: Request, call_next):
+        if request.method != "POST" or not _is_idempotent_route(request.url.path):
+            return await call_next(request)
+        raw_header = request.headers.get("X-Idempotency-Key")
+        if raw_header is None:
+            return await call_next(request)
+        raw_key = raw_header.strip()
+        if not raw_key:
+            return await call_next(request)
+        if len(raw_key) > 128 or not all(33 <= ord(c) <= 126 for c in raw_key):
+            return _error_response(
+                request, 400, "invalid_idempotency_key",
+                "X-Idempotency-Key must be 1-128 printable ASCII characters",
+            )
+        acct = getattr(request.state, "account", None)
+        if isinstance(acct, dict):
+            caller_scope = f"acct:{acct.get('id')}:{acct.get('project_id')}:{acct.get('epoch')}"
+        else:
+            creds = "|".join((
+                request.headers.get("X-Operator-Token", ""),
+                request.headers.get("X-Reviewer-Token", ""),
+                request.headers.get("Authorization", ""),
+                request.cookies.get("clashbolt_session", ""),
+            ))
+            caller_scope = "tok:" + hashlib.sha256(creds.encode("utf-8")).hexdigest()[:24]
+        scope = f"{request.method}:{request.url.path}:{caller_scope}"
+        req_body = await request.body()
+        req_sha256 = hashlib.sha256(req_body).hexdigest()
+
+        cached = _claim_idempotency(raw_key, scope=scope, body_sha256=req_sha256)
+        if cached is _IDEMPOTENCY_CONFLICT:
+            return _error_response(
+                request, 409, "idempotency_key_conflict",
+                "X-Idempotency-Key was reused with a different request payload",
+            )
+        if cached is _IDEMPOTENCY_INFLIGHT:
+            return _error_response(
+                request, 409, "idempotency_key_in_flight",
+                "A request with this X-Idempotency-Key is already in progress",
+            )
+        if cached is not None:
+            status_code, body = cached  # type: ignore[misc]
+            req_id = _resolve_request_id(request)
+            resp = JSONResponse(status_code=status_code, content=body)
+            _apply_security_headers(request, resp, req_id)
+            resp.headers["X-Idempotency-Replayed"] = "true"
+            return resp
+
+        try:
+            response = await call_next(request)
+        except BaseException:
+            _release_idempotency(raw_key, scope=scope)
+            raise
+        if (
+            200 <= response.status_code < 300
+            and not isinstance(response, StreamingResponse)
+        ):
+            chunks: list[bytes] = []
+            total_bytes = 0
+            overflow = False
+            stored = False
+            try:
+                async for chunk in response.body_iterator:
+                    total_bytes += len(chunk)
+                    chunks.append(chunk)
+                    if total_bytes > _IDEMPOTENCY_MAX_BODY_BYTES:
+                        overflow = True
+                body_bytes = b"".join(chunks)
+                if not overflow:
+                    try:
+                        parsed = json.loads(body_bytes)
+                        if isinstance(parsed, dict):
+                            _store_idempotency(
+                                raw_key,
+                                response.status_code,
+                                parsed,
+                                scope=scope,
+                                body_sha256=req_sha256,
+                            )
+                            stored = True
+                    except (json.JSONDecodeError, UnicodeDecodeError):
+                        pass
+            finally:
+                if not stored:
+                    _release_idempotency(raw_key, scope=scope)
+            response = Response(
+                content=body_bytes,
+                status_code=response.status_code,
+                headers=dict(response.headers),
+                media_type=response.media_type,
+            )
+        else:
+            _release_idempotency(raw_key, scope=scope)
+        return response
+
     # The bundled UI is same-origin: never trust a separate dev-server origin
     # when the hardened static deployment is enabled.
     dev_origins = ("http://localhost:5173", "http://127.0.0.1:5173")
@@ -258,7 +609,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=[
             "Content-Type", "Authorization", "Last-Event-ID",
-            "X-Operator-Token", "X-Reviewer-Token",
+            "X-Operator-Token", "X-Reviewer-Token", "X-Idempotency-Key",
         ],
         allow_credentials=True,
     )
@@ -317,7 +668,8 @@ def create_app() -> FastAPI:
         if (
             os.getenv("CLASHBOLT_ACCESS_MODE") != "private"
             or not request.url.path.startswith("/api/")
-            or request.url.path in ("/api/health", "/api/ready", "/api/catalog", "/api/session")
+            or request.url.path
+            in ("/api/health", "/api/ready", "/api/catalog", "/api/release-profile", "/api/session")
         ):
             return await call_next(request)
         # Capability-only tool dispatch is independently authorized by the
@@ -365,7 +717,13 @@ def create_app() -> FastAPI:
         if access_mode != "accounts" or not request.url.path.startswith("/api/"):
             return await call_next(request)
         path = request.url.path
-        if path in ("/api/health", "/api/ready", "/api/catalog", "/api/auth/login"):
+        if path in (
+            "/api/health",
+            "/api/ready",
+            "/api/catalog",
+            "/api/release-profile",
+            "/api/auth/login",
+        ):
             return await call_next(request)
         if path == "/api/session":
             return _error_response(request, 404, "not_found", "Not found")
@@ -589,10 +947,37 @@ def create_app() -> FastAPI:
 
     @app.get("/api/health")
     def health() -> dict:
+        """Gap 6: Report subsystem status for graceful degradation."""
+        db_breaker = get_breaker("database", failure_threshold=5, recovery_timeout=30.0)
+        db_status = "unavailable"
+        worker_status = "none"
+        if ledger is not None:
+            if not db_breaker.allow_request():
+                db_status = "circuit_open"
+            else:
+                try:
+                    with ledger.connect() as conn:
+                        conn.execute("SELECT 1")
+                    db_status = "ok"
+                    db_breaker.record_success()
+                except Exception:
+                    db_status = "degraded"
+                    db_breaker.record_failure()
+            try:
+                worker_count = ledger.operations()["responsive_workers"]
+                worker_status = "ok" if worker_count > 0 else "none"
+            except DatabaseError:
+                worker_status = "unknown"
+        overall = "ok" if db_status == "ok" else "degraded"
         return {
-            "status": "ok",
+            "status": overall,
             "mode": "synthetic-local",
             "storage": "postgresql" if ledger else "memory-only",
+            "subsystems": {
+                "database": db_status,
+                "workers": worker_status,
+            },
+            "circuit_breakers": all_breaker_statuses(),
         }
 
     @app.get("/api/ready")
@@ -600,8 +985,13 @@ def create_app() -> FastAPI:
         """Readiness does not create schema or hide failed dependencies."""
         if ledger is None:
             return {"status": "ready", "storage": "volatile-scratch-only"}
+        # Gap 5: Measure connection acquisition time.
+        t0 = time.perf_counter()
         try:
             with ledger.connect() as connection:
+                connection.execute("SELECT 1")
+                acquire_ms = (time.perf_counter() - t0) * 1000.0
+                record_db_connection_acquire(acquire_ms, success=True)
                 revisions = connection.execute(
                     "SELECT component, version FROM schema_revision"
                 ).fetchall()
@@ -631,6 +1021,8 @@ def create_app() -> FastAPI:
                             503, "No active project account grants are configured"
                         )
         except DatabaseError as error:
+            acquire_ms = (time.perf_counter() - t0) * 1000.0
+            record_db_connection_acquire(acquire_ms, success=False)
             raise HTTPException(503, "Control database is unavailable") from error
         if require_worker:
             try:
@@ -639,7 +1031,12 @@ def create_app() -> FastAPI:
                 raise HTTPException(503, "Worker liveness is unavailable") from error
             if worker_count < 1:
                 raise HTTPException(503, "No responsive worker heartbeat")
-        return {"status": "ready", "storage": "postgresql", "access_mode": access_mode}
+        return {
+            "status": "ready",
+            "storage": "postgresql",
+            "access_mode": access_mode,
+            "connection_acquire_ms": round(acquire_ms, 3),
+        }
 
     @app.get("/api/catalog")
     def catalog() -> dict:
@@ -673,6 +1070,17 @@ def create_app() -> FastAPI:
                 "Local synthetic fixture only; no external targets, "
                 "network isolation, or human-approved policy"
             ),
+        }
+
+    @app.get("/api/release-profile")
+    def release_profile() -> dict:
+        return {
+            "scope": "SYNTHETIC_FIXTURE_ONLY",
+            "evidence_class": "DEVELOPER_CONTROLLED",
+            "supported_targets": sorted(ALLOWED_FIXTURES),
+            "ai_enabled_by_default": False,
+            "ai_kill_switch_active": is_ai_disabled(),
+            "external_promotion_eligible": False,
         }
 
     @app.post("/api/experiments", status_code=201)
@@ -733,11 +1141,99 @@ def create_app() -> FastAPI:
         http_request: Request, x_operator_token: str | None = Header(default=None),
     ):
         require_operator(x_operator_token, http_request)
+        body = operational_metrics(require_ledger(http_request).operations())
+        body += request_duration_metrics()
+        body += db_health_metrics()
+        body += rate_limit_metrics()
+        body += trace_metrics()
         return Response(
-            operational_metrics(require_ledger(http_request).operations()),
+            body,
             media_type="text/plain; version=0.0.4; charset=utf-8",
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get("/api/traces")
+    def list_traces(
+        http_request: Request, x_operator_token: str | None = Header(default=None),
+    ) -> dict:
+        """Gap D: List recent distributed traces."""
+        require_operator(x_operator_token, http_request)
+        # Scope traces by project_id in accounts mode to prevent cross-tenant disclosure.
+        acct = getattr(http_request.state, "account", None)
+        pid = acct["project_id"] if isinstance(acct, dict) and access_mode == "accounts" else None
+        return {"traces": recent_traces(limit=50, project_id=pid)}
+
+    @app.get("/api/traces/{trace_id}")
+    def get_trace_detail(
+        trace_id: str,
+        http_request: Request,
+        x_operator_token: str | None = Header(default=None),
+    ) -> dict:
+        """Gap D: Retrieve spans for a specific trace."""
+        require_operator(x_operator_token, http_request)
+        if len(trace_id) != 32 or not all(c in "0123456789abcdef" for c in trace_id):
+            raise HTTPException(400, "Invalid trace ID format")
+        acct = getattr(http_request.state, "account", None)
+        pid = acct["project_id"] if isinstance(acct, dict) and access_mode == "accounts" else None
+        spans = get_trace(trace_id, project_id=pid)
+        if not spans:
+            raise HTTPException(404, "Trace not found")
+        return {"trace_id": trace_id, "spans": spans}
+
+    @app.get("/api/dead-letters")
+    def list_dead_letters(
+        http_request: Request, x_operator_token: str | None = Header(default=None),
+    ) -> dict:
+        """Gap C: View failed operations in the dead letter log."""
+        require_operator(x_operator_token, http_request)
+        acct = getattr(http_request.state, "account", None)
+        pid = acct["project_id"] if isinstance(acct, dict) and access_mode == "accounts" else None
+        return {"dead_letters": dead_letter_snapshot(project_id=pid)}
+
+    # -------------------------------------------------------------------
+    # Gap B: Tool registry discovery endpoint
+    # -------------------------------------------------------------------
+    @app.get("/api/agent/tools")
+    def list_agent_tools(
+        http_request: Request,
+        x_operator_token: str | None = Header(default=None),
+        status_filter: str | None = Query(default=None),
+        tag: str | None = Query(default=None),
+    ) -> dict:
+        """Gap B: List registered agent tools with optional filtering."""
+        require_operator(x_operator_token, http_request)
+        registry = get_tool_registry()
+        status_enum = None
+        if status_filter:
+            try:
+                status_enum = ToolStatus(status_filter.upper())
+            except ValueError:
+                raise HTTPException(400, f"Invalid status: {status_filter}")
+        tools = registry.discover(status=status_enum, tag=tag)
+        return {"tools": tools, "metrics": registry.metrics()}
+
+    # -------------------------------------------------------------------
+    # Gap A: Context quality diagnostics endpoint
+    # -------------------------------------------------------------------
+    @app.post("/api/agent/context-quality")
+    def evaluate_context_quality(
+        http_request: Request,
+        x_operator_token: str | None = Header(default=None),
+        body: dict = Body(...),
+    ) -> dict:
+        """Gap A: Score context window quality for agent interactions."""
+        require_operator(x_operator_token, http_request)
+        messages = body.get("messages", [])
+        if not isinstance(messages, list):
+            raise HTTPException(400, "messages must be a list")
+        if len(messages) > 500:
+            raise HTTPException(400, "Too many messages (max 500)")
+        for item in messages:
+            if not isinstance(item, dict):
+                raise HTTPException(400, "Each message must be an object")
+            if len(str(item.get("content", ""))) > 50_000:
+                raise HTTPException(400, "Message content exceeds 50000 characters")
+        return context_quality_score(messages)
 
     @app.get("/api/experiment-draft")
     def get_experiment_draft(http_request: Request) -> dict:
@@ -1085,6 +1581,32 @@ def create_app() -> FastAPI:
     async def request_envelope(request: Request, call_next):
         req_id = _resolve_request_id(request)
         request.state.request_id = req_id
+        t0 = time.perf_counter()
+
+        # Gap D: Parse W3C traceparent or start new trace (always valid 32-hex ID).
+        parsed = parse_traceparent(request.headers.get("traceparent"))
+        if parsed:
+            trace_id, parent_span_id = parsed
+        else:
+            trace_id = secrets.token_hex(16)
+            parent_span_id = None
+
+        # Gap 3: Per-route rate limiting for /api/ paths.
+        rl_headers: dict[str, str] = {}
+        if request.url.path.startswith("/api/"):
+            peer = request.client.host if request.client else "unknown"
+            allowed, rl_headers = _check_rate_limit(
+                peer, request.url.path, request.method,
+            )
+            if not allowed:
+                resp = _error_response(
+                    request, 429, "rate_limited",
+                    "Too many requests, slow down",
+                    headers=rl_headers,
+                )
+                record_rate_limit_reject()
+                return resp
+
         if request.method in ("POST", "PUT", "PATCH"):
             raw_len = request.headers.get("content-length")
             if raw_len is not None:
@@ -1108,7 +1630,46 @@ def create_app() -> FastAPI:
                         )
                 request._body = bytes(received)
         response = await call_next(request)
+        duration_ms = (time.perf_counter() - t0) * 1000.0
         _apply_security_headers(request, response, req_id)
+        response.headers["X-Response-Time-Ms"] = f"{duration_ms:.1f}"
+
+        # Gap D: Record request span and propagate trace context.
+        span = Span(
+            name=f"{request.method} {request.url.path}",
+            trace_id=trace_id,
+            parent_span_id=parent_span_id,
+        )
+        # Tag span with project_id for tenant-scoped trace queries.
+        acct = getattr(request.state, "account", None)
+        if isinstance(acct, dict) and acct.get("project_id"):
+            span.project_id = acct["project_id"]
+        span.set_attribute("http.method", request.method)
+        span.set_attribute("http.route", request.url.path)
+        span.set_attribute("http.status_code", response.status_code)
+        span.set_attribute("duration_ms", round(duration_ms, 3))
+        if response.status_code >= 400:
+            span.set_error(f"HTTP {response.status_code}")
+        span.finish()
+        unauth_noise = (
+            access_mode == "accounts"
+            and acct is None
+            and response.status_code in (401, 403, 404)
+        )
+        if not unauth_noise:
+            _store_span(span)
+        response.headers["traceparent"] = format_traceparent(
+            trace_id, span.span_id,
+        )
+
+        # Attach rate-limit headers to all /api/ responses.
+        if request.url.path.startswith("/api/"):
+            for k, v in rl_headers.items():
+                response.headers.setdefault(k, v)
+            record_request_duration(
+                request.method, request.url.path, response.status_code, duration_ms,
+            )
+
         log_event(
             _API_LOGGER,
             "http_request",
@@ -1116,6 +1677,7 @@ def create_app() -> FastAPI:
             method=request.method,
             path=request.url.path,
             status_code=response.status_code,
+            duration_ms=round(duration_ms, 3),
         )
         return response
 
